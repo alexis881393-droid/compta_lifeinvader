@@ -1,5 +1,6 @@
 import { NavLink, Outlet, Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import Logo from './Logo'
 
 const NAV = [
   { to: '/', label: 'À la une', end: true },
@@ -19,17 +20,23 @@ export default function Layout() {
   return (
     <div className="paper">
       <header className="masthead">
-        <div className="dateline">
-          <span>{today}</span>
-          <span className="who">
-            {profile?.full_name || profile?.username} · {isBoss ? 'Direction' : 'Rédaction'}
-            <button className="link-btn" onClick={signOut}>Quitter</button>
-          </span>
+        <div className="mast-row">
+          <Link to="/" className="mast-logo" aria-label="Lifeinvader, accueil">
+            <Logo size="lg" />
+            <span className="tagline">It's not news, it's your life!</span>
+          </Link>
+          <div className="mast-meta">
+            <span className="date">{today}</span>
+            <span className="who">
+              <span className="avatar">{(profile?.full_name || profile?.username || '?').charAt(0)}</span>
+              <span>
+                <strong>{profile?.full_name || profile?.username}</strong>
+                <small>{isBoss ? 'Direction' : 'Rédaction'}</small>
+              </span>
+              <button className="btn small ghost" onClick={signOut}>Quitter</button>
+            </span>
+          </div>
         </div>
-        <Link to="/" className="wordmark" aria-label="Life Invader, accueil">
-          Life<em>Invader</em>
-        </Link>
-        <div className="rule" />
       </header>
       <nav className="sections" aria-label="Sections">
         <div className="sections-in">
@@ -42,7 +49,7 @@ export default function Layout() {
       <main className="content">
         <Outlet />
       </main>
-      <footer className="foot">Life Invader · Outil interne de la rédaction</footer>
+      <footer className="foot"><Logo size="sm" /> <span>Outil interne de la rédaction</span></footer>
     </div>
   )
 }

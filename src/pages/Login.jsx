@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
+import Logo from '../components/Logo'
 
 export default function Login() {
   const { signIn, signUp } = useAuth()
@@ -22,8 +23,7 @@ export default function Login() {
   return (
     <div className="center-screen">
       <form className="card login" onSubmit={submit}>
-        <div className="wordmark center">Life<em>Invader</em></div>
-        <div className="rule" />
+        <div className="login-brand"><Logo size="xl" /><span className="tagline">It's not news, it's your life!</span></div>
         <h2>{mode === 'login' ? 'Connexion à la rédaction' : 'Créer un compte employé'}</h2>
         {mode === 'signup' && (
           <input placeholder="Nom RP (ex: John Doe)" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
