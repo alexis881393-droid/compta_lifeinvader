@@ -7,7 +7,7 @@ export default function Team() {
   const [rows, setRows] = useState([])
 
   const load = () =>
-    supabase.from('members').select('*').order('created_at').then((r) => setRows(r.data ?? []))
+    supabase.from('members').select('id, username, full_name, role, active, created_at').order('created_at').then((r) => setRows(r.data ?? []))
   useEffect(() => { load() }, [])
 
   async function patch(p, values) {
