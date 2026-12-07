@@ -3,15 +3,20 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 
 export default function Team() {
-  const { session } = useAuth()
+  const { token, profile } = useAuth()
   const [rows, setRows] = useState([])
 
   const load = () =>
-    supabase.from('profiles').select('*').order('created_at').then((r) => setRows(r.data ?? []))
+    supabase.from('members').select('*').order('created_at').then((r) => setRows(r.data ?? []))
   useEffect(() => { load() }, [])
 
-  async function patch(id, values) {
-    await supabase.from('profiles').update(values).eq('id', id)
+  async function patch(p, values) {
+    await supabase.rpc('team_set', {
+      p_token: token,
+      p_member: p.id,
+      p_active: values.active ?? p.active,
+      p_role: values.role ?? p.role,
+    })
     load()
   }
 
@@ -32,12 +37,12 @@ export default function Team() {
                 <td>{p.role === 'boss' ? 'Patron' : 'Employé'}</td>
                 <td><span className={p.active ? 'tag ok' : 'tag wait'}>{p.active ? 'Actif' : 'En attente'}</span></td>
                 <td className="actions">
-                  {p.id !== session.user.id && (
+                  {p.id !== profile.id && (
                     <>
-                      <button className="btn small" onClick={() => patch(p.id, { active: !p.active })}>
+                      <button className="btn small" onClick={() => patch(p, { active: !p.active })}>
                         {p.active ? 'Désactiver' : 'Activer'}
                       </button>
-                      <button className="btn small ghost" onClick={() => patch(p.id, { role: p.role === 'boss' ? 'employee' : 'boss' })}>
+                      <button className="btn small ghost" onClick={() => patch(p, { role: p.role === 'boss' ? 'employee' : 'boss' })}>
                         {p.role === 'boss' ? 'Rétrograder' : 'Nommer patron'}
                       </button>
                     </>

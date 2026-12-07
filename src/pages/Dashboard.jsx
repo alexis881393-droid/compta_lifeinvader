@@ -21,7 +21,7 @@ export default function Dashboard() {
         count(supabase.from('subscribers').select('*', { count: 'exact', head: true })),
         count(supabase.from('subscribers').select('*', { count: 'exact', head: true }).eq('active', true)),
         count(supabase.from('influencers').select('*', { count: 'exact', head: true })),
-        count(supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('active', true)),
+        count(supabase.from('members').select('*', { count: 'exact', head: true }).eq('active', true)),
         supabase.from('influencers').select('followers').then((r) => (r.data ?? []).reduce((a, b) => a + b.followers, 0)),
       ])
       setS({ subs, subsActive, infl, staff, followers })
