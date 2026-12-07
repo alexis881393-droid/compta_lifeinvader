@@ -46,7 +46,7 @@ begin
   values (
     new.id,
     new.email,
-    split_part(new.email, '@', 1),
+    coalesce(new.raw_user_meta_data->>'username', split_part(new.email, '@', 1)),
     coalesce(new.raw_user_meta_data->>'full_name', ''),
     case when first_user then 'boss' else 'employee' end,
     first_user

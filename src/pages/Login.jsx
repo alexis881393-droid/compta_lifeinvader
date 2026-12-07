@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { pseudoToEmail, validPseudo } from '../lib/pseudo'
+import { cleanPseudo, pseudoToEmail, validPseudo } from '../lib/pseudo'
 
 export default function Login() {
   const [mode, setMode] = useState('login')
@@ -19,7 +19,7 @@ export default function Login() {
     const res =
       mode === 'login'
         ? await supabase.auth.signInWithPassword({ email, password })
-        : await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName } } })
+        : await supabase.auth.signUp({ email, password, options: { data: { full_name: fullName, username: cleanPseudo(pseudo) } } })
     if (res.error)
       setMsg(
         res.error.message.includes('Invalid login') ? 'Pseudo ou mot de passe incorrect.'
