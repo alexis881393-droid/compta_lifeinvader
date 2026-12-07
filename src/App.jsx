@@ -6,6 +6,8 @@ import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Team from './pages/Team'
 import Soon from './pages/Soon'
+import Projects from './pages/Projects'
+import ProjectView from './pages/ProjectView'
 
 function Gate() {
   const { session, profile, loading, isBoss, signOut } = useAuth()
@@ -25,7 +27,8 @@ function Gate() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
-        <Route path="projets" element={<Soon title="Projets" text="Dossiers de projets média avec accès par membre." />} />
+        <Route path="projets" element={<Projects />} />
+        <Route path="projets/:id" element={<ProjectView />} />
         <Route path="tablette" element={<Soon title="Tablette publique" text="Gestion des abonnés publics et des médias publiés." />} />
         <Route path="chat" element={<Soon title="Chat équipe" text="Messagerie privée temps réel entre employés." />} />
         <Route path="facturation" element={<Soon title="Facturation" text="Saisie des factures du patron." />} />
