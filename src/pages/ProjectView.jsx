@@ -190,7 +190,7 @@ export default function ProjectView() {
       onDrop={(e) => { e.preventDefault(); setDragging(false); importFiles(e.dataTransfer.files) }}
     >
       <Link to="/projets" className="back"><Icon name="back" /> Projets</Link>
-      <div className="hero" style={p.cover_url ? { backgroundImage: `linear-gradient(90deg,#0a0a0cee,#0a0a0c66),url(${p.cover_url})` } : undefined}>
+      <div className="hero" style={p.cover_url ? { backgroundImage: `linear-gradient(0deg,#0c0c0df5 8%,#0c0c0d33 70%),url(${p.cover_url})` } : undefined}>
         <div>
           <h1>{p.title}</h1>
           <div className="avatars">
@@ -223,7 +223,7 @@ export default function ProjectView() {
         <span className="hint">{uploading ? `Envoi de ${uploading} fichier(s)…` : 'Astuce : Ctrl+V ou glisse des fichiers ici'}</span>
       </div>
 
-      {current.length === 0 && <div className="card empty"><strong>Dossier vide</strong><p>Ajoute un dossier, une note, une image… ou colle une image avec Ctrl+V.</p></div>}
+      {current.length === 0 && <div className="empty"><strong>Dossier vide</strong><p>Ajoute un dossier, une note, une image… ou colle une image avec Ctrl+V.</p></div>}
 
       <div className="items">
         {current.map((i) => (

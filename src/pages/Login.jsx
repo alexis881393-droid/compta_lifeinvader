@@ -22,10 +22,9 @@ export default function Login() {
   return (
     <div className="center-screen">
       <form className="card login" onSubmit={submit}>
-        <div className="brand big">
-          <span className="brand-dot" /> LIFE<b>INVADER</b>
-        </div>
-        <h2>{mode === 'login' ? 'Connexion' : 'Créer un compte employé'}</h2>
+        <div className="wordmark center">Life<em>Invader</em></div>
+        <div className="rule" />
+        <h2>{mode === 'login' ? 'Connexion à la rédaction' : 'Créer un compte employé'}</h2>
         {mode === 'signup' && (
           <input placeholder="Nom RP (ex: John Doe)" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
         )}

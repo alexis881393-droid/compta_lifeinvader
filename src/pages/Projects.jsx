@@ -32,28 +32,31 @@ export default function Projects() {
   return (
     <>
       <div className="page-head">
-        <div>
+        <header className="page-title">
+          <span className="kicker">Rédaction</span>
           <h1>Projets</h1>
           <p className="sub">{isBoss ? 'Crée des projets et choisis qui y a accès.' : 'Les projets auxquels tu as accès.'}</p>
-        </div>
+        </header>
         {isBoss && <button className="btn" onClick={() => setOpen(true)}><Icon name="plus" /> Nouveau projet</button>}
       </div>
       {err && <p className="msg">{err}</p>}
       {list && list.length === 0 && (
-        <div className="card empty">
-          <strong>Aucun projet</strong>
+        <div className="empty">
+          <strong>Aucun projet pour l'instant</strong>
           <p>{isBoss ? 'Clique sur « Nouveau projet » pour commencer.' : "Le patron ne t'a pas encore ajouté à un projet."}</p>
         </div>
       )}
       <div className="project-grid">
         {list?.map((p) => (
-          <div key={p.id} className="project-card" onClick={() => nav(`/projets/${p.id}`)}>
-            <div className="cover" style={p.cover_url ? { backgroundImage: `url(${p.cover_url})` } : undefined} />
-            <div className="info">
+          <article key={p.id} className="project-card" tabIndex={0} onClick={() => nav(`/projets/${p.id}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/projets/${p.id}`)}>
+            <div className="cover" style={p.cover_url ? { backgroundImage: `url(${p.cover_url})` } : undefined}>
+              {!p.cover_url && <span className="initial">{p.title.charAt(0)}</span>}
+            </div>
+            <div className="over">
               <strong>{p.title}</strong>
               <span>{p.items_count} élément(s) · {p.members_count} membre(s)</span>
             </div>
-          </div>
+          </article>
         ))}
       </div>
       {open && (
