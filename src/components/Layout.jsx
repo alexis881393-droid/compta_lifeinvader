@@ -36,7 +36,7 @@ export default function Layout() {
         </nav>
         <div className="me">
           <div>
-            <strong>{profile?.full_name || profile?.email}</strong>
+            <strong>{profile?.full_name || profile?.username}</strong>
             <span>{isBoss ? 'Patron' : 'Employé'}</span>
           </div>
           <button className="btn ghost" onClick={signOut}>Quitter</button>

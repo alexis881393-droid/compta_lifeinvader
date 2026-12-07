@@ -4,6 +4,7 @@
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
+  username text,
   full_name text not null default '',
   role text not null default 'employee' check (role in ('boss','employee')),
   active boolean not null default false,
@@ -41,10 +42,11 @@ language plpgsql security definer set search_path = public as $$
 declare first_user boolean;
 begin
   select not exists (select 1 from profiles) into first_user;
-  insert into profiles (id, email, full_name, role, active)
+  insert into profiles (id, email, username, full_name, role, active)
   values (
     new.id,
     new.email,
+    split_part(new.email, '@', 1),
     coalesce(new.raw_user_meta_data->>'full_name', ''),
     case when first_user then 'boss' else 'employee' end,
     first_user
@@ -83,3 +85,5 @@ create policy "subscribers: equipe ecrit" on public.subscribers
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.profiles, public.influencers, public.subscribers to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
+
+create unique index if not exists profiles_username_key on public.profiles (lower(username));
