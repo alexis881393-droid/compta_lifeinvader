@@ -8,6 +8,7 @@ import Modal from '../components/Modal'
 import ImageDrop from '../components/ImageDrop'
 import { useCropper, urlToFile, A4 } from '../components/Cropper'
 import { Influencers, Ads } from './tablet/Promo'
+import Announcements from './tablet/Announcements'
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 const fmtDateTime = (d) => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -422,11 +423,13 @@ export default function Tablet() {
       </header>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'subs'} className={tab === 'subs' ? 'on' : ''} onClick={() => setTab('subs')}><UserCirclePlus size={18} /> Abonnés</button>
+        <button role="tab" aria-selected={tab === 'news'} className={tab === 'news' ? 'on' : ''} onClick={() => setTab('news')}><Megaphone size={18} /> Annonces</button>
         <button role="tab" aria-selected={tab === 'pubs'} className={tab === 'pubs' ? 'on' : ''} onClick={() => setTab('pubs')}><BookOpenText size={18} /> Magazines</button>
         <button role="tab" aria-selected={tab === 'infl'} className={tab === 'infl' ? 'on' : ''} onClick={() => setTab('infl')}><Star size={18} /> Influenceurs</button>
         <button role="tab" aria-selected={tab === 'ads'} className={tab === 'ads' ? 'on' : ''} onClick={() => setTab('ads')}><Megaphone size={18} /> Publicités</button>
       </div>
       {tab === 'subs' && <Subscribers token={token} isBoss={isBoss} />}
+      {tab === 'news' && <Announcements token={token} />}
       {tab === 'pubs' && <Publications token={token} />}
       {tab === 'infl' && <Influencers token={token} />}
       {tab === 'ads' && <Ads token={token} />}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   House, BookOpenText, BookmarkSimple, UserCircle, SignOut, MagnifyingGlass, ArrowsClockwise,
   ArrowLeft, MagnifyingGlassPlus, MagnifyingGlassMinus, CalendarCheck, Receipt, LockKey, Check, X, Sparkle, Smiley,
+  Megaphone, ArrowRight, ArrowSquareOut, PushPin, Star,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/perms'
@@ -542,15 +543,106 @@ function Profile({ token, user, onUser, toast }) {
   )
 }
 
+/* ---------- Accueil : nouveautes ---------- */
+// Annonces faites dans la compta + chaque magazine publie, ajoute automatiquement
+function buildNews(ann, feed) {
+  const mags = (feed ?? []).map((p) => ({
+    key: `m${p.id}`, auto: true, title: p.title, body: p.summary, image_url: p.cover_url || p.preview?.[0],
+    button_kind: 'magazine', button_target: String(p.id), button_label: 'Lire le magazine',
+    created_at: p.published_at, category: p.category, category_color: p.category_color, pub: p,
+  }))
+  const own = (ann ?? []).map((a) => ({ ...a, key: `a${a.id}` }))
+  return [...own, ...mags].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.created_at) - new Date(a.created_at))
+}
+
+const BTN_ICON = { magazine: BookOpenText, link: ArrowSquareOut, tab: ArrowRight }
+
+function NewsBtn({ n, onAction, big }) {
+  if (!n.button_kind || n.button_kind === 'none') return null
+  const Ico = BTN_ICON[n.button_kind] || ArrowRight
+  return (
+    <button className={`news-btn${big ? ' big' : ''}`} onClick={(e) => { e.stopPropagation(); onAction(n) }}>
+      {n.button_label || 'Voir'} <Ico size={big ? 20 : 17} weight="bold" />
+    </button>
+  )
+}
+
+function NewsTag({ n }) {
+  if (n.pinned) return <span className="news-tag pin"><PushPin size={13} weight="fill" /> À la une</span>
+  if (n.auto) return <span className="news-tag mag"><BookOpenText size={13} weight="fill" /> Nouveau magazine</span>
+  return <span className="news-tag"><Megaphone size={13} weight="fill" /> Annonce</span>
+}
+
+function NewsMedia({ src, mag }) {
+  return (
+    <div className={`news-media${mag ? ' mag' : ''}`}>
+      {src ? <>
+        <span className="news-media-bg" style={{ backgroundImage: `url(${src})` }} />
+        <img src={src} alt="" loading="lazy" draggable={false} />
+      </> : <span className="news-media-ph"><Megaphone size={40} weight="duotone" /></span>}
+    </div>
+  )
+}
+
+function News({ items, q, onAction }) {
+  const list = useMemo(() => {
+    if (!items) return null
+    const t = q.trim().toLowerCase()
+    return t ? items.filter((n) => `${n.title} ${n.body || ''}`.toLowerCase().includes(t)) : items
+  }, [items, q])
+  if (!list) return <div className="news"><div className="news-hero sk" /><div className="news-grid">{[0, 1, 2, 3].map((i) => <div key={i} className="news-card sk" />)}</div></div>
+  if (!list.length) return <Empty icon={Megaphone} title={q ? 'Aucun résultat' : 'Pas encore de nouveautés'} text={q ? 'Essaie un autre mot.' : 'Les prochaines sorties Lifeinvader apparaîtront ici.'} />
+  const [hero, ...rest] = list
+  return (
+    <div className="news">
+      <article className="news-hero" onClick={() => hero.button_kind !== 'none' && onAction(hero)}>
+        <NewsMedia src={hero.image_url} mag={hero.auto} />
+        <div className="news-hero-txt">
+          <div className="news-meta"><NewsTag n={hero} /><span>{fmtDate(hero.created_at)}</span></div>
+          <h2>{hero.title}</h2>
+          {hero.body && <p>{hero.body}</p>}
+          {hero.category && <span className="cat-chip" style={{ '--c': hero.category_color }}>{hero.category}</span>}
+          <NewsBtn n={hero} onAction={onAction} big />
+        </div>
+      </article>
+      {rest.length > 0 && <>
+        <h3 className="news-sub"><Sparkle size={18} weight="fill" /> Toutes les nouveautés</h3>
+        <div className="news-grid">
+          {rest.map((n) => (
+            <article key={n.key} className="news-card" onClick={() => n.button_kind !== 'none' && onAction(n)}>
+              <NewsMedia src={n.image_url} mag={n.auto} />
+              <div className="news-card-txt">
+                <div className="news-meta"><NewsTag n={n} /><span>{fmtDate(n.created_at)}</span></div>
+                <h4>{n.title}</h4>
+                {n.body && <p>{n.body}</p>}
+                <NewsBtn n={n} onAction={onAction} />
+              </div>
+            </article>
+          ))}
+        </div>
+      </>}
+    </div>
+  )
+}
+
+// Icones du pack (PNG transparents dans public/brand), icone simple si le fichier manque
+function NavIcon({ name, Fallback, on }) {
+  const [ko, setKo] = useState(false)
+  if (ko) return <Fallback size={26} weight={on ? 'fill' : 'regular'} />
+  return <img className="nav-png" src={`/brand/nav-${name}.png`} alt="" draggable={false} onError={() => setKo(true)} />
+}
+
 /* ---------- Application ---------- */
 const TABS = [
-  { key: 'home', label: 'Magazines', icon: House, title: (u) => `Bonjour ${u.display_name || u.username}` },
-  { key: 'saved', label: 'Favoris', icon: BookmarkSimple, title: () => 'Mes favoris' },
-  { key: 'profile', label: 'Profil', icon: UserCircle, title: () => 'Mon profil' },
+  { key: 'news', label: 'Accueil', icon: House, png: 'accueil', title: (u) => `Bonjour ${u.display_name || u.username}` },
+  { key: 'home', label: 'Magazines', icon: BookOpenText, title: () => 'Les magazines' },
+  { key: 'saved', label: 'Favoris', icon: BookmarkSimple, png: 'favoris', title: () => 'Mes favoris' },
+  { key: 'profile', label: 'Profil', icon: UserCircle, png: 'profil', title: () => 'Mon profil' },
 ]
 
 export default function TabletApp({ token, user, onUser, onLogout, onExpired }) {
-  const [tab, setTab] = useState('home')
+  const [tab, setTab] = useState('news')
+  const [ann, setAnn] = useState(null)
   const [feed, setFeed] = useState(null)
   const [side, setSide] = useState({ ads: null, influencers: null })
   const [open, setOpen] = useState(null)
@@ -571,6 +663,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
       supabase.rpc('pub_feed', { p_token: token }),
       supabase.rpc('pub_sidebar', { p_token: token }),
     ])
+    supabase.rpc('pub_announcements', { p_token: token }).then(({ data }) => setAnn(data ?? []))
     setSpin(false)
     if (f.error) return onExpired()
     setFeed((f.data ?? []).filter((p) => p.kind === 'magazine'))
@@ -616,24 +709,35 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
     toast(data ? 'Ajouté à tes favoris' : 'Retiré de tes favoris')
   }
 
+  const news = useMemo(() => (feed && ann ? buildNews(ann, feed) : null), [feed, ann])
+  function newsAction(n) {
+    if (n.button_kind === 'magazine') {
+      const p = n.pub || feed?.find((x) => String(x.id) === String(n.button_target))
+      if (!p) return toast('Ce magazine n’est pas encore disponible.', true)
+      return openPub(p)
+    }
+    if (n.button_kind === 'link') return window.open(/^https?:\/\//.test(n.button_target) ? n.button_target : `https://${n.button_target}`, '_blank', 'noopener')
+    if (n.button_kind === 'tab' && TABS.some((t) => t.key === n.button_target)) { setTab(n.button_target); setQ('') }
+  }
+
   const current = TABS.find((t) => t.key === tab)
   const close = useCallback(() => setOpen(null), [])
 
   return (
     <div className="tab-app">
       <nav className="rail" aria-label="Navigation">
-        <button className="rail-logo" onClick={() => setTab('home')} aria-label="Lifeinvader"><img src="/brand/li-logo.png" alt="Lifeinvader" draggable={false} /></button>
+        <button className="rail-logo" onClick={() => setTab('news')} aria-label="Lifeinvader"><img src="/brand/li-logo.png" alt="Lifeinvader" draggable={false} /></button>
         <div className="rail-items">
-          {TABS.map(({ key, label, icon: Ico }) => (
-            <button key={key} className={`rail-btn${tab === key ? ' on' : ''}${key === 'home' ? ' brand' : ''}`} onClick={() => { setTab(key); setQ('') }} aria-current={tab === key ? 'page' : undefined} aria-label={label}>
+          {TABS.map(({ key, label, icon: Ico, png }) => (
+            <button key={key} className={`rail-btn${tab === key ? ' on' : ''}${key === 'home' ? ' brand' : ''}${png ? ' pack' : ''}`} onClick={() => { setTab(key); setQ('') }} aria-current={tab === key ? 'page' : undefined} aria-label={label}>
               {key === 'home'
                 ? <img src="/brand/li-magazine.png" alt="Lifeinvader Magazine" draggable={false} />
-                : <><Ico size={26} weight={tab === key ? 'fill' : 'regular'} /><span>{label}</span></>}
+                : <><NavIcon name={png} Fallback={Ico} on={tab === key} /><span>{label}</span></>}
               {key === 'saved' && feed?.some((p) => p.fav) && <i className="rail-count">{feed.filter((p) => p.fav).length}</i>}
             </button>
           ))}
         </div>
-        <button className="rail-btn out" onClick={onLogout}><SignOut size={24} /><span>Quitter</span></button>
+        <button className="rail-btn out pack" onClick={onLogout} aria-label="Quitter"><NavIcon name="quitter" Fallback={SignOut} /><span>Quitter</span></button>
       </nav>
 
       <div className="stage">
@@ -645,7 +749,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
           {tab !== 'profile' && (
             <div className="app-search">
               <MagnifyingGlass size={18} />
-              <input placeholder="Rechercher un magazine" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input placeholder={tab === 'news' ? 'Rechercher une nouveauté' : 'Rechercher un magazine'} value={q} onChange={(e) => setQ(e.target.value)} />
               {q && <button onClick={() => setQ('')} aria-label="Effacer"><X size={16} /></button>}
             </div>
           )}
@@ -659,6 +763,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
         </header>
 
         <main className="app-body">
+          {tab === 'news' && <div className="news-wrap"><News items={news} q={q} onAction={newsAction} /></div>}
           {tab === 'home' && <Home side={side} onPickInfl={setInfl} feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} />}
           {tab === 'saved' && <div className="saved-wrap"><Feed saved feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></div>}
           {tab === 'profile' && <Profile token={token} user={user} onUser={onUser} toast={toast} />}
