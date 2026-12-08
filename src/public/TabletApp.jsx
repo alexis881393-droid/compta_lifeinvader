@@ -426,16 +426,6 @@ function Feed({ feed, q, saved, isNew, onOpen, onFav, onReact }) {
 }
 
 /* ---------- Li Magazine : univers facon chaine VOD ---------- */
-function SearchBar({ q, setQ }) {
-  return (
-    <div className="mag-search">
-      <MagnifyingGlass size={20} />
-      <input placeholder="Rechercher un magazine, un univers…" value={q} onChange={(e) => setQ(e.target.value)} />
-      {q && <button onClick={() => setQ('')} aria-label="Effacer"><X size={16} /></button>}
-    </div>
-  )
-}
-
 function UniverseTile({ u, mags, onPick, i }) {
   const covers = mags.slice(0, 3).map((p) => p.cover_url || p.preview?.[0]).filter(Boolean)
   return (
@@ -457,7 +447,6 @@ function Magazines({ feed, q, setQ, uni, setUni, ...cardProps }) {
   const by = useMemo(() => Object.fromEntries(UNIVERSES.map((x) => [x.key, (feed ?? []).filter((p) => p.universe === x.key)])), [feed])
   return (
     <div className="mags-col">
-      <SearchBar q={q} setQ={setQ} />
       {q ? (
         <Feed feed={u ? by[u.key] : feed} q={q} {...cardProps} />
       ) : u ? (
