@@ -1480,3 +1480,7 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .news-card.metal .news-card-txt { position: relative; }
 .news-card.metal .news-card-txt::after { content: ''; position: absolute; right: 12px; top: 12px; width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9dbe0, #4a4c53 60%, #111); box-shadow: 0 1px 0 #ffffff1a; }
 @media (prefers-reduced-motion: reduce) { .metal, .metal:hover { transform: none; } }
+/* Image encastree : tient entre les marges, sans deborder en bas */
+.news-card.metal { min-height: 200px; align-items: stretch; }
+.news-card.metal .news-media { min-height: 0; height: auto; align-self: stretch; }
+.news-media.mag img { inset: 6% 6%; width: 88%; height: 88%; }
