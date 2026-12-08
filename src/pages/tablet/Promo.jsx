@@ -159,20 +159,20 @@ export function Ads({ token }) {
         <button className="btn" onClick={() => setEdit({})}><Plus size={18} /> Nouvel encart</button>
       </div>
       {err && <p className="msg">Impossible de charger les publicités : {err} <button className="btn small ghost" onClick={load}>Réessayer</button></p>}
-      {list === null && <div className="promo-grid ads">{[0, 1, 2].map((i) => <div key={i} className="ad-card skeleton" style={{ height: 112 }} />)}</div>}
+      {list === null && <div className="promo-grid spx-list">{[0, 1, 2].map((i) => <div key={i} className="spx-card skeleton" style={{ height: 112 }} />)}</div>}
       {list && list.length === 0 && (
         <div className="empty"><span className="tile big"><Megaphone size={26} weight="duotone" /></span><strong>Aucune publicité</strong><p>Vends des encarts aux entreprises de la ville et ajoute-les ici.</p></div>
       )}
-      <div className="promo-grid ads">
+      <div className="promo-grid spx-list">
         {list?.map((a) => (
-          <article key={a.id} className={`ad-card spot${a.active ? '' : ' muted'}`} onClick={() => setEdit(a)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setEdit(a)}>
-            <div className="ad-img" style={a.image_url ? { backgroundImage: `url(${a.image_url})` } : undefined} />
-            <div className="ad-text">
+          <article key={a.id} className={`spx-card spot${a.active ? '' : ' muted'}`} onClick={() => setEdit(a)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setEdit(a)}>
+            <div className="spx-img" style={a.image_url ? { backgroundImage: `url(${a.image_url})` } : undefined} />
+            <div className="spx-text">
               <strong>{a.brand}</strong>
               {a.caption && <p>{a.caption}</p>}
               <small>{a.active ? 'Actif' : 'Désactivé'} · ordre {a.position}</small>
             </div>
-            <PencilSimple size={16} className="ad-edit" />
+            <PencilSimple size={16} className="spx-edit" />
           </article>
         ))}
       </div>

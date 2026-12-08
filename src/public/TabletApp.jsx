@@ -238,11 +238,11 @@ function Sponsored({ ads }) {
   return (
     <section className="spons">
       <h2 className="sponsor-title">Sponsorisé</h2>
-      {ads === null && <div className="ad skeleton" style={{ height: 220 }} />}
+      {ads === null && <div className="spx-box skeleton" style={{ height: 220 }} />}
       {ads?.length === 0 && <p className="col-empty">Ton entreprise ici ? Contacte Lifeinvader pour réserver un encart.</p>}
       {ads?.map((a) => (
-        <div key={a.id} className="ad">
-          <strong className="ad-brand">{a.brand}</strong>
+        <div key={a.id} className="spx-box">
+          <strong className="spx-brand">{a.brand}</strong>
           {a.image_url && <img src={a.image_url} alt={`Publicité ${a.brand}`} loading="lazy" />}
           {a.caption && <p>{a.caption}</p>}
           {a.stalkers > 0 && <small>{nf(a.stalkers)} personnes stalkent {a.brand}</small>}
