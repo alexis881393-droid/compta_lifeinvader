@@ -1035,3 +1035,5 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .face { box-shadow: none; }
 .sheet:first-child .face.front { box-shadow: none; }
 .book { filter: drop-shadow(0 0 22px #00000080); }
+.face.fill img { object-fit: cover; object-position: center; }
+.face img { position: absolute; inset: 0; }

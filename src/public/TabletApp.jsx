@@ -221,12 +221,18 @@ const clampN = (v, a, b) => Math.min(b, Math.max(a, v))
 
 // Une face de feuille : image entiere (jamais coupee) sur un fond flou de la meme image
 function Face({ src, alt, side }) {
+  // format proche de l'A4 (moins de 6 % d'ecart) : l'image remplit toute la page, sans bande
+  const [fill, setFill] = useState(true)
+  const onLoad = (e) => {
+    const r = e.currentTarget.naturalHeight / e.currentTarget.naturalWidth
+    setFill(Math.abs(r - A4) / A4 < 0.06)
+  }
   return (
-    <div className={`face ${side}`}>
+    <div className={`face ${side}${fill ? ' fill' : ''}`}>
       {src ? (
         <>
-          <span className="face-bg" style={{ backgroundImage: `url(${src})` }} />
-          <img src={src} alt={alt} draggable={false} />
+          {!fill && <span className="face-bg" style={{ backgroundImage: `url(${src})` }} />}
+          <img src={src} alt={alt} draggable={false} onLoad={onLoad} />
         </>
       ) : <div className="back-cover"><span className="li-flat small"><b>Life</b>invader</span></div>}
       <span className="shade" />
