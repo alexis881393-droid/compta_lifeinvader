@@ -171,6 +171,7 @@ function Player({ s, index, onIndex, onClose }) {
     <div className="ltv-player" role="dialog" aria-label={s.title}>
       <header className="ltv-player-top">
         <button className="ltv-round" onClick={onClose} aria-label="Fermer"><X size={20} weight="bold" /></button>
+        <img className="ltv-player-logo" src="/brand/li-ltv.png" alt="LTV+" draggable={false} />
         <div><small>{s.title}</small><strong>{s.episodes.length > 1 ? `Épisode ${index + 1} · ` : ''}{ep.title}</strong></div>
         {s.episodes.length > 1 && (
           <div className="ltv-player-nav">
