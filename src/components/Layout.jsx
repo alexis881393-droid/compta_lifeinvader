@@ -1,17 +1,9 @@
 import { NavLink, Outlet, Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import Logo from './Logo'
+import { PAGES, can } from '../lib/perms'
 
-const NAV = [
-  { to: '/', label: 'À la une', end: true },
-  { to: '/projets', label: 'Projets' },
-  { to: '/tablette', label: 'Tablette publique' },
-  { to: '/chat', label: 'Chat' },
-  { to: '/facturation', label: 'Facturation' },
-  { to: '/salaires', label: 'Salaires' },
-  { to: '/classement', label: 'Classement' },
-  { to: '/comptabilite', label: 'Comptabilité' },
-]
+
 
 const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -31,7 +23,7 @@ export default function Layout() {
               <span className="avatar">{(profile?.full_name || profile?.username || '?').charAt(0)}</span>
               <span>
                 <strong>{profile?.full_name || profile?.username}</strong>
-                <small>{isBoss ? 'Direction' : 'Rédaction'}</small>
+                <small>{isBoss ? 'Direction' : profile?.grade || 'Rédaction'}</small>
               </span>
               <button className="btn small ghost" onClick={signOut}>Quitter</button>
             </span>
@@ -40,10 +32,11 @@ export default function Layout() {
       </header>
       <nav className="sections" aria-label="Sections">
         <div className="sections-in">
-          {NAV.map((n) => (
+          {PAGES.filter((n) => can(profile, n.key)).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>
           ))}
-          {isBoss && <NavLink to="/equipe" className="boss-link">Équipe et accès</NavLink>}
+          {isBoss && <NavLink to="/equipe" className="boss-link">Équipe</NavLink>}
+          {isBoss && <NavLink to="/reglages" className="boss-link second">Réglages</NavLink>}
         </div>
       </nav>
       <main className="content">

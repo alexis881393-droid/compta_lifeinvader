@@ -1,4 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import Guard from './components/Guard'
+import Tablet from './pages/Tablet'
+import Settings from './pages/Settings'
+import PublicApp from './public/PublicApp'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { configured } from './lib/supabase'
 import Layout from './components/Layout'
@@ -26,16 +30,17 @@ function Gate() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Dashboard />} />
-        <Route path="projets" element={<Projects />} />
-        <Route path="projets/:id" element={<ProjectView />} />
-        <Route path="tablette" element={<Soon title="Tablette publique" text="Gestion des abonnés publics et des médias publiés." />} />
-        <Route path="chat" element={<Soon title="Chat équipe" text="Messagerie privée temps réel entre employés." />} />
-        <Route path="facturation" element={<Soon title="Facturation" text="Saisie des factures du patron." />} />
-        <Route path="salaires" element={<Soon title="Salaires" text="Calcul automatique selon tes règles." />} />
-        <Route path="classement" element={<Soon title="Classement" text="Chiffres et classement par employé." />} />
-        <Route path="comptabilite" element={<Soon title="Comptabilité" text="Bilan global de la semaine." />} />
+        <Route index element={<Guard k="accueil"><Dashboard /></Guard>} />
+        <Route path="projets" element={<Guard k="projets"><Projects /></Guard>} />
+        <Route path="projets/:id" element={<Guard k="projets"><ProjectView /></Guard>} />
+        <Route path="tablette" element={<Guard k="tablette"><Tablet /></Guard>} />
+        <Route path="chat" element={<Guard k="chat"><Soon title="Chat équipe" text="Messagerie privée temps réel entre employés." /></Guard>} />
+        <Route path="facturation" element={<Guard k="facturation"><Soon title="Facturation" text="Saisie des factures du patron." /></Guard>} />
+        <Route path="salaires" element={<Guard k="salaires"><Soon title="Salaires" text="Calcul automatique selon tes règles." /></Guard>} />
+        <Route path="classement" element={<Guard k="classement"><Soon title="Classement" text="Chiffres et classement par employé." /></Guard>} />
+        <Route path="comptabilite" element={<Guard k="comptabilite"><Soon title="Comptabilité" text="Bilan global de la semaine." /></Guard>} />
         {isBoss && <Route path="equipe" element={<Team />} />}
+        {isBoss && <Route path="reglages" element={<Settings />} />}
         <Route path="*" element={<Navigate to="/" />} />
       </Route>
     </Routes>
@@ -54,9 +59,10 @@ export default function App() {
     )
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Gate />
-      </AuthProvider>
+      <Routes>
+        <Route path="/public/*" element={<PublicApp />} />
+        <Route path="*" element={<AuthProvider><Gate /></AuthProvider>} />
+      </Routes>
     </BrowserRouter>
   )
 }

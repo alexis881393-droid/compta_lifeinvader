@@ -1,0 +1,321 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { MagnifyingGlass, Copy, Check, Newspaper, BookOpenText, UserCirclePlus, CurrencyDollar, Hourglass, ArrowUp, ArrowDown, Trash, UploadSimple } from '@phosphor-icons/react'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../auth/AuthContext'
+import { money } from '../lib/perms'
+import { uploadFile, isImage } from '../lib/upload'
+import Modal from '../components/Modal'
+import ImageDrop from '../components/ImageDrop'
+
+const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+const fmtDateTime = (d) => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+function statusOf(u) {
+  if (u.suspended) return { key: 'suspended', label: 'Suspendu', cls: 'bad' }
+  if (!u.sub_until) return { key: 'pending', label: 'En attente de paiement', cls: 'wait' }
+  if (new Date(u.sub_until) > new Date()) return { key: 'active', label: `Actif jusqu'au ${fmtDateTime(u.sub_until)}`, cls: 'ok' }
+  return { key: 'expired', label: `Expiré le ${fmtDate(u.sub_until)}`, cls: 'off' }
+}
+
+function Mini({ icon: Ico, label, value, accent }) {
+  return (
+    <div className={`mini spot${accent ? ' accent' : ''}`}>
+      <span className="tile"><Ico size={20} weight="duotone" /></span>
+      <div>
+        <small>{label}</small>
+        <strong>{value}</strong>
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- Abonnes ---------------- */
+function Subscribers({ token, isBoss }) {
+  const [data, setData] = useState(null)
+  const [err, setErr] = useState('')
+  const [q, setQ] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [weeks, setWeeks] = useState({})
+  const [copied, setCopied] = useState(false)
+  const link = `${window.location.origin}/public`
+
+  const load = useCallback(async () => {
+    const { data: d, error } = await supabase.rpc('sub_list', { p_token: token })
+    if (error) setErr(error.message)
+    else { setData(d); setErr('') }
+  }, [token])
+  useEffect(() => { load() }, [load])
+
+  const users = useMemo(() => (data?.users ?? []).map((u) => ({ ...u, st: statusOf(u) })), [data])
+  const counts = useMemo(() => {
+    const c = { all: users.length, pending: 0, active: 0, expired: 0, suspended: 0 }
+    users.forEach((u) => { c[u.st.key] += 1 })
+    return c
+  }, [users])
+  const shown = users.filter((u) =>
+    (filter === 'all' || u.st.key === filter) &&
+    (!q || `${u.username} ${u.display_name} ${u.phone}`.toLowerCase().includes(q.toLowerCase())))
+  const price = Number(data?.price ?? 0)
+
+  async function activate(u) {
+    const w = weeks[u.id] ?? 1
+    if (!confirm(`Encaisser ${money(price * w)} pour ${w} semaine(s) d'abonnement de ${u.display_name || u.username} ?`)) return
+    const { error } = await supabase.rpc('sub_activate', { p_token: token, p_user: u.id, p_weeks: w })
+    if (error) return alert(error.message)
+    load()
+  }
+  async function suspend(u) {
+    await supabase.rpc('sub_set_suspended', { p_token: token, p_user: u.id, p_suspended: !u.suspended })
+    load()
+  }
+  async function del(u) {
+    if (!confirm(`Supprimer définitivement le compte de ${u.display_name || u.username} ?`)) return
+    await supabase.rpc('sub_delete', { p_token: token, p_user: u.id })
+    load()
+  }
+  function copy() {
+    navigator.clipboard.writeText(link)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1600)
+  }
+
+  if (err) return <p className="msg">{err === 'interdit' ? "Tu n'as pas accès aux abonnés." : `Erreur : ${err}. As-tu lancé supabase/tablette.sql ?`}</p>
+  if (!data) return <div className="mini-grid">{[0, 1, 2, 3].map((i) => <div key={i} className="mini skeleton" />)}</div>
+
+  return (
+    <>
+      <div className="mini-grid">
+        <Mini accent icon={UserCirclePlus} label="Abonnés actifs" value={counts.active} />
+        <Mini icon={Hourglass} label="En attente de paiement" value={counts.pending} />
+        <Mini icon={CurrencyDollar} label="Encaissé cette semaine" value={money(data.week_revenue)} />
+        <Mini icon={CurrencyDollar} label="Encaissé au total" value={money(data.total_revenue)} />
+      </div>
+
+      <div className="share">
+        <div>
+          <strong>Lien de la tablette publique</strong>
+          <span>À donner aux joueurs. Prix actuel : {money(price)} par semaine (modifiable dans Réglages).</span>
+        </div>
+        <code>{link}</code>
+        <button className="btn small ghost" onClick={copy}>{copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copié' : 'Copier'}</button>
+      </div>
+
+      <div className="filters">
+        <div className="search">
+          <MagnifyingGlass size={18} />
+          <input placeholder="Rechercher un pseudo, un nom, un numéro" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <div className="chips">
+          {[['all', 'Tous'], ['pending', 'En attente'], ['active', 'Actifs'], ['expired', 'Expirés'], ['suspended', 'Suspendus']].map(([k, l]) => (
+            <button key={k} className={`chip-btn${filter === k ? ' on' : ''}`} onClick={() => setFilter(k)}>{l} <b>{counts[k]}</b></button>
+          ))}
+        </div>
+      </div>
+
+      {shown.length === 0 ? (
+        <div className="empty">
+          <span className="tile big"><UserCirclePlus size={26} weight="duotone" /></span>
+          <strong>{users.length ? 'Aucun abonné dans ce filtre' : 'Aucun abonné pour le moment'}</strong>
+          <p>{users.length ? 'Change de filtre ou de recherche.' : 'Les joueurs apparaissent ici dès qu’ils créent un compte sur la tablette publique.'}</p>
+        </div>
+      ) : (
+        <div className="sub-list">
+          {shown.map((u) => (
+            <div key={u.id} className={`sub-row spot st-${u.st.key}`}>
+              <span className="avatar">{(u.display_name || u.username).charAt(0)}</span>
+              <div className="sub-id">
+                <strong>{u.display_name || u.username}</strong>
+                <small>@{u.username}{u.phone ? ` · ${u.phone}` : ''} · inscrit le {fmtDate(u.created_at)}</small>
+              </div>
+              <span className={`tag ${u.st.cls}`}>{u.st.label}</span>
+              <span className="sub-paid">{money(u.paid)}<small>payé au total</small></span>
+              <div className="sub-actions">
+                <select value={weeks[u.id] ?? 1} onChange={(e) => setWeeks({ ...weeks, [u.id]: Number(e.target.value) })} aria-label="Nombre de semaines">
+                  {[1, 2, 3, 4, 8].map((w) => <option key={w} value={w}>{w} sem.</option>)}
+                </select>
+                <button className="btn small" onClick={() => activate(u)}>Encaisser {money(price * (weeks[u.id] ?? 1))}</button>
+                <button className="btn small ghost" onClick={() => suspend(u)}>{u.suspended ? 'Réactiver' : 'Suspendre'}</button>
+                {isBoss && <button className="icon-btn" title="Supprimer" onClick={() => del(u)}><Trash size={16} /></button>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
+/* ---------------- Publications ---------------- */
+function PagesEditor({ pages, onChange }) {
+  const [busy, setBusy] = useState(0)
+  async function add(files) {
+    const list = [...files].filter(isImage)
+    const urls = []
+    for (const f of list) {
+      setBusy((n) => n + 1)
+      try { urls.push(await uploadFile(f)) } catch (e) { alert(`Envoi impossible : ${e.message}`) }
+      setBusy((n) => n - 1)
+    }
+    onChange([...pages, ...urls])
+  }
+  const move = (i, d) => {
+    const n = [...pages]
+    const j = i + d
+    if (j < 0 || j >= n.length) return
+    ;[n[i], n[j]] = [n[j], n[i]]
+    onChange(n)
+  }
+  return (
+    <div>
+      <div className="pages-grid">
+        {pages.map((u, i) => (
+          <div key={u + i} className="page-thumb">
+            <img src={u} alt={`Page ${i + 1}`} />
+            <span className="page-num">{i + 1}</span>
+            <div className="page-tools">
+              <button type="button" className="icon-btn" onClick={() => move(i, -1)} title="Avancer"><ArrowUp size={14} /></button>
+              <button type="button" className="icon-btn" onClick={() => move(i, 1)} title="Reculer"><ArrowDown size={14} /></button>
+              <button type="button" className="icon-btn" onClick={() => onChange(pages.filter((_, k) => k !== i))} title="Retirer"><Trash size={14} /></button>
+            </div>
+          </div>
+        ))}
+        <label className="page-add" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files) }}>
+          <UploadSimple size={22} />
+          <span>{busy ? `Envoi de ${busy}…` : 'Ajouter des pages'}</span>
+          <input type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = '' }} />
+        </label>
+      </div>
+      <p className="hint-line">Chaque image est une page du magazine, dans l'ordre affiché. Glisse plusieurs images d'un coup.</p>
+    </div>
+  )
+}
+
+function Editor({ pub, token, onClose, onDone }) {
+  const [f, setF] = useState({
+    title: pub.title ?? '', summary: pub.summary ?? '', cover: pub.cover_url ?? '',
+    body: pub.body ?? '', pages: pub.pages ?? [],
+  })
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const set = (k) => (e) => setF({ ...f, [k]: e.target ? e.target.value : e })
+  const isMag = pub.kind === 'magazine'
+
+  async function save(status) {
+    setBusy(true)
+    setErr('')
+    const { error } = await supabase.rpc('publication_save', {
+      p_token: token, p_id: pub.id ?? null, p_kind: pub.kind, p_title: f.title, p_summary: f.summary,
+      p_cover: f.cover || null, p_body: f.body, p_pages: f.pages, p_status: status,
+    })
+    setBusy(false)
+    if (error) return setErr(error.message === 'titre_requis' ? 'Ajoute un titre.' : error.message)
+    onDone()
+  }
+  async function del() {
+    if (!confirm(`Supprimer « ${pub.title} » ?`)) return
+    await supabase.rpc('publication_delete', { p_token: token, p_id: pub.id })
+    onDone()
+  }
+
+  return (
+    <Modal title={`${pub.id ? 'Modifier' : 'Nouveau'} ${isMag ? 'magazine' : 'article'}`} onClose={onClose} wide>
+      <div className="form">
+        <label>Titre<input value={f.title} onChange={set('title')} placeholder={isMag ? 'Ex : Lifeinvader Mag, édition de décembre' : 'Ex : Le maire répond à nos questions'} autoFocus /></label>
+        <label>Chapeau (court résumé affiché sur la tablette)<textarea rows={2} value={f.summary} onChange={set('summary')} /></label>
+        <label>Image de couverture</label>
+        <ImageDrop value={f.cover} onChange={(v) => setF((s) => ({ ...s, cover: v }))} />
+        {isMag ? (
+          <><label>Pages du magazine</label><PagesEditor pages={f.pages} onChange={(p) => setF((s) => ({ ...s, pages: p }))} /></>
+        ) : (
+          <label>Texte de l'article (laisse une ligne vide entre deux paragraphes)<textarea rows={14} value={f.body} onChange={set('body')} /></label>
+        )}
+        {err && <p className="msg">{err}</p>}
+        <div className="editor-actions">
+          {pub.id && <button className="btn danger" onClick={del} disabled={busy}>Supprimer</button>}
+          <span className="grow" />
+          <button className="btn ghost" onClick={() => save('draft')} disabled={busy}>{pub.status === 'published' ? 'Dépublier' : 'Enregistrer en brouillon'}</button>
+          <button className="btn" onClick={() => save('published')} disabled={busy}>{pub.status === 'published' ? 'Mettre à jour' : 'Publier sur la tablette'}</button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+function Publications({ token }) {
+  const [list, setList] = useState(null)
+  const [err, setErr] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [edit, setEdit] = useState(null)
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('publication_list', { p_token: token })
+    if (error) setErr(error.message)
+    else { setList(data); setErr('') }
+  }, [token])
+  useEffect(() => { load() }, [load])
+
+  if (err) return <p className="msg">{`Erreur : ${err}. As-tu lancé supabase/tablette.sql ?`}</p>
+  const shown = (list ?? []).filter((p) => filter === 'all' || p.status === filter || p.kind === filter)
+
+  return (
+    <>
+      <div className="filters">
+        <div className="chips">
+          {[['all', 'Tout'], ['published', 'Publiés'], ['draft', 'Brouillons'], ['article', 'Articles'], ['magazine', 'Magazines']].map(([k, l]) => (
+            <button key={k} className={`chip-btn${filter === k ? ' on' : ''}`} onClick={() => setFilter(k)}>{l}</button>
+          ))}
+        </div>
+        <div className="row">
+          <button className="btn" onClick={() => setEdit({ kind: 'article' })}><Newspaper size={18} /> Nouvel article</button>
+          <button className="btn ghost" onClick={() => setEdit({ kind: 'magazine' })}><BookOpenText size={18} /> Nouveau magazine</button>
+        </div>
+      </div>
+
+      {list && shown.length === 0 && (
+        <div className="empty">
+          <span className="tile big"><Newspaper size={26} weight="duotone" /></span>
+          <strong>Rien à afficher</strong>
+          <p>Écris un article ou monte un magazine. Il n'apparaît sur la tablette qu'une fois publié.</p>
+        </div>
+      )}
+
+      <div className="pub-grid">
+        {!list && [0, 1, 2].map((i) => <div key={i} className="pub-card skeleton" style={{ minHeight: 280 }} />)}
+        {shown.map((p, idx) => (
+          <article key={p.id} className="pub-card spot reveal" style={{ '--d': `${Math.min(idx, 8) * 50}ms` }} onClick={() => setEdit(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setEdit(p)}>
+            <div className="pub-cover" style={p.cover_url ? { backgroundImage: `url(${p.cover_url})` } : undefined}>
+              <span className={`pub-kind k-${p.kind}`}>{p.kind === 'magazine' ? <BookOpenText size={14} /> : <Newspaper size={14} />}{p.kind === 'magazine' ? 'Magazine' : 'Article'}</span>
+            </div>
+            <div className="pub-body">
+              <span className={`tag ${p.status === 'published' ? 'ok' : 'wait'}`}>{p.status === 'published' ? 'Publié' : 'Brouillon'}</span>
+              <strong>{p.title}</strong>
+              {p.summary && <p>{p.summary}</p>}
+              <small>{p.author ?? 'Rédaction'} · {p.status === 'published' && p.published_at ? `publié le ${fmtDate(p.published_at)}` : `modifié le ${fmtDate(p.updated_at)}`}{p.kind === 'magazine' ? ` · ${p.pages.length} page(s)` : ''}</small>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {edit && <Editor pub={edit} token={token} onClose={() => setEdit(null)} onDone={() => { setEdit(null); load() }} />}
+    </>
+  )
+}
+
+export default function Tablet() {
+  const { token, isBoss } = useAuth()
+  const [tab, setTab] = useState('subs')
+  return (
+    <>
+      <header className="page-title">
+        <span className="kicker">Tablette publique</span>
+        <h1>Abonnés et publications</h1>
+        <p className="sub">Valide les paiements des abonnés et publie les articles et magazines qu'ils liront sur leur tablette.</p>
+      </header>
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'subs'} className={tab === 'subs' ? 'on' : ''} onClick={() => setTab('subs')}><UserCirclePlus size={18} /> Abonnés</button>
+        <button role="tab" aria-selected={tab === 'pubs'} className={tab === 'pubs' ? 'on' : ''} onClick={() => setTab('pubs')}><Newspaper size={18} /> Articles et magazines</button>
+      </div>
+      {tab === 'subs' ? <Subscribers token={token} isBoss={isBoss} /> : <Publications token={token} />}
+    </>
+  )
+}
