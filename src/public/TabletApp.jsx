@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   House, Newspaper, BookOpenText, BookmarkSimple, UserCircle, SignOut, MagnifyingGlass, ArrowsClockwise,
-  ArrowLeft, MagnifyingGlassPlus, MagnifyingGlassMinus, CaretRight, TextAa, Clock, CalendarCheck, Receipt, LockKey, Check, X, Sparkle,
+  ArrowLeft, MagnifyingGlassPlus, MagnifyingGlassMinus, CaretRight, TextAa, Clock, CalendarCheck, Receipt, LockKey, Check, X, Sparkle, Smiley,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/perms'
@@ -64,8 +64,52 @@ function FavBtn({ p, onFav }) {
   )
 }
 
+/* ---------- Reactions emoji ---------- */
+const EMOJIS = [
+  ['like', '👍', "J'aime"], ['love', '❤️', "J'adore"], ['haha', '😂', 'Haha'], ['wow', '😮', 'Wouah'],
+  ['sad', '😢', 'Triste'], ['angry', '😡', 'En colère'], ['fire', '🔥', 'Chaud'],
+]
+
+function Reactions({ p, onReact, down, label }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef(null)
+  const counts = p.reactions || {}
+  const shown = EMOJIS.filter(([k]) => counts[k] > 0)
+  useEffect(() => {
+    const card = box.current?.closest('.pcard')
+    card?.classList.toggle('pop-open', open)
+    if (!open) return
+    const out = (e) => { if (!box.current?.contains(e.target)) setOpen(false) }
+    document.addEventListener('pointerdown', out)
+    return () => document.removeEventListener('pointerdown', out)
+  }, [open])
+  const stop = (e) => e.stopPropagation()
+  return (
+    <div className="reacts" ref={box} onClick={stop} onKeyDown={stop} onPointerDown={stop} onDoubleClick={stop}>
+      {shown.map(([k, e, t]) => (
+        <button key={k} className={`react-chip${p.my_reaction === k ? ' on' : ''}`} onClick={() => onReact(p, k)} title={t}>
+          <span className="emo">{e}</span><b>{counts[k]}</b>
+        </button>
+      ))}
+      <div className="react-add-wrap">
+        <button className={`react-add${open ? ' on' : ''}`} onClick={() => setOpen((o) => !o)} aria-label="Réagir" aria-expanded={open}>
+          <Smiley size={18} weight={open ? 'fill' : 'regular'} />{(label || !shown.length) && <span>{label || 'Réagir'}</span>}
+        </button>
+        {open && (
+          <div className={`react-pop${down ? ' down' : ''}`} role="menu">
+            {EMOJIS.map(([k, e, t], i) => (
+              <button key={k} className={p.my_reaction === k ? 'on' : ''} style={{ animationDelay: `${i * 25}ms` }}
+                onClick={() => { onReact(p, k); setOpen(false) }} title={t} aria-label={t}>{e}</button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 // Carte unique du fil : vignette carree a gauche, titre et presentation a droite. Meme taille pour tout.
-function Card({ p, isNew, onOpen, onFav }) {
+function Card({ p, isNew, onOpen, onFav, onReact }) {
   const mag = p.kind === 'magazine'
   const thumb = p.cover_url || (mag ? p.preview?.[0] : null)
   return (
@@ -82,9 +126,12 @@ function Card({ p, isNew, onOpen, onFav }) {
         </div>
         <h3>{p.title}</h3>
         {p.summary && <p>{p.summary}</p>}
-        <div className="a-meta">
-          {mag ? <span>{p.page_count} pages</span> : <><span>{p.author ?? 'La rédaction'}</span><span><Clock size={14} /> {minutes(p.words)} min</span></>}
-          <span>{fmtDate(p.published_at)}</span>
+        <div className="pcard-foot">
+          <div className="a-meta">
+            {mag ? <span>{p.page_count} pages</span> : <><span>{p.author ?? 'La rédaction'}</span><span><Clock size={14} /> {minutes(p.words)} min</span></>}
+            <span>{fmtDate(p.published_at)}</span>
+          </div>
+          <Reactions p={p} onReact={onReact} />
         </div>
       </div>
     </article>
@@ -102,7 +149,7 @@ function Empty({ icon: Ico, title, text }) {
 }
 
 /* ---------- Lecteurs plein ecran ---------- */
-function ArticleReader({ pub, onClose, onFav }) {
+function ArticleReader({ pub, onClose, onFav, onReact }) {
   const [size, setSize] = useState(() => Number(localStorage.getItem('li_font') || 18))
   const [prog, setProg] = useState(0)
   const box = useRef(null)
@@ -135,7 +182,11 @@ function ArticleReader({ pub, onClose, onFav }) {
           {pub.summary && <p className="reader-lead">{pub.summary}</p>}
           <p className="reader-meta">Par {pub.author ?? 'la rédaction'} · {fmtDate(pub.published_at)} · {minutes(pub.body.split(/\s+/).length)} min de lecture</p>
           <div className="reader-text">{pub.body.split(/\n\s*\n/).filter(Boolean).map((t, i) => <p key={i}>{t}</p>)}</div>
-          <div className="reader-end"><span className="li-flat small"><b>Life</b>invader</span><p>Fin de l'article. Merci de ta lecture.</p></div>
+          <div className="reader-end">
+            <p className="reader-ask">Qu'en as-tu pensé ?</p>
+            <Reactions p={pub} onReact={onReact} label="Réagir à l'article" />
+            <span className="li-flat small"><b>Life</b>invader</span>
+          </div>
         </article>
       </div>
     </div>
@@ -184,7 +235,7 @@ function Face({ src, alt, side }) {
 }
 
 // Liseuse facon vrai magazine : couverture fermee, puis feuilles qui tournent en 3D, avec zoom
-function MagazineReader({ pub, onClose, onFav }) {
+function MagazineReader({ pub, onClose, onFav, onReact }) {
   const pages = useMemo(() => {
     const inner = pub.pages ?? []
     return pub.cover_url ? [pub.cover_url, ...inner] : inner
@@ -321,6 +372,7 @@ function MagazineReader({ pub, onClose, onFav }) {
             <button className="zoom-val" onClick={() => setZ({ s: 1, x: 0, y: 0 })} title="Taille normale">{Math.round(z.s * 100)} %</button>
             <button onClick={() => zoomTo(z.s * 1.5)} disabled={z.s >= ZMAX} aria-label="Zoomer"><MagnifyingGlassPlus size={20} /></button>
           </div>
+          <Reactions p={pub} onReact={onReact} down />
           <FavBtn p={pub} onFav={onFav} />
         </div>
       </div>
@@ -401,7 +453,7 @@ const FILTERS = [
   { key: 'magazine', label: 'Magazines', icon: BookOpenText },
 ]
 
-function Feed({ feed, q, saved, isNew, onOpen, onFav }) {
+function Feed({ feed, q, saved, isNew, onOpen, onFav, onReact }) {
   const [filter, setFilter] = useState('all')
   const items = feed && feed.filter((p) =>
     (!saved || p.fav) && (filter === 'all' || p.kind === filter) &&
@@ -423,7 +475,7 @@ function Feed({ feed, q, saved, isNew, onOpen, onFav }) {
           ? <Empty icon={BookmarkSimple} title="Aucun favori" text="Touche le marque-page sur un article ou un magazine pour le retrouver ici." />
           : <Empty icon={Sparkle} title="Rien de publié pour l'instant" text="La rédaction prépare les prochains sujets. Tu seras le premier à les lire ici." />)}
       <div className="feed-list">
-        {items?.map((p) => <Card key={p.id} p={p} isNew={isNew(p)} onOpen={onOpen} onFav={onFav} />)}
+        {items?.map((p) => <Card key={p.id} p={p} isNew={isNew(p)} onOpen={onOpen} onFav={onFav} onReact={onReact} />)}
       </div>
     </div>
   )
@@ -564,10 +616,29 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
   async function openPub(p) {
     const { data, error } = await supabase.rpc('pub_read', { p_token: token, p_id: p.id })
     if (error) return toast('Impossible d’ouvrir cette publication.', true)
-    setOpen({ ...data, fav: p.fav })
+    setOpen({ ...data, fav: p.fav, reactions: p.reactions, my_reaction: p.my_reaction })
     const n = new Set(readIds); n.add(p.id)
     setReadIds(n)
     localStorage.setItem(READ_KEY, JSON.stringify([...n].slice(-300)))
+  }
+
+  // reaction : mise a jour immediate a l'ecran, puis confirmation du serveur
+  async function react(p, k) {
+    const apply = (x) => {
+      if (!x || x.id !== p.id) return x
+      const c = { ...(x.reactions || {}) }
+      if (x.my_reaction) c[x.my_reaction] = Math.max(0, (c[x.my_reaction] || 1) - 1)
+      const mine = x.my_reaction === k ? null : k
+      if (mine) c[mine] = (c[mine] || 0) + 1
+      return { ...x, reactions: c, my_reaction: mine }
+    }
+    setFeed((f) => f?.map(apply))
+    setOpen(apply)
+    const { data, error } = await supabase.rpc('pub_react', { p_token: token, p_id: p.id, p_emoji: k })
+    if (error) { toast('Réaction impossible pour le moment.', true); return load() }
+    const fix = (x) => (x && x.id === p.id ? { ...x, ...data } : x)
+    setFeed((f) => f?.map(fix))
+    setOpen(fix)
   }
 
   async function toggleFav(p) {
@@ -620,14 +691,14 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
         </header>
 
         <main className="app-body">
-          {tab === 'home' && <Home side={side} onPickInfl={setInfl} feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} />}
-          {tab === 'saved' && <div className="saved-wrap"><Feed saved feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} /></div>}
+          {tab === 'home' && <Home side={side} onPickInfl={setInfl} feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} />}
+          {tab === 'saved' && <div className="saved-wrap"><Feed saved feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></div>}
           {tab === 'profile' && <Profile token={token} user={user} onUser={onUser} toast={toast} />}
         </main>
       </div>
 
-      {open?.kind === 'article' && <ArticleReader pub={open} onClose={close} onFav={toggleFav} />}
-      {open?.kind === 'magazine' && <MagazineReader pub={open} onClose={close} onFav={toggleFav} />}
+      {open?.kind === 'article' && <ArticleReader pub={open} onClose={close} onFav={toggleFav} onReact={react} />}
+      {open?.kind === 'magazine' && <MagazineReader pub={open} onClose={close} onFav={toggleFav} onReact={react} />}
 
       {infl && (
         <Modal title="Influenceur" onClose={() => setInfl(null)}>
