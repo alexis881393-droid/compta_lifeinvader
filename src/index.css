@@ -1239,3 +1239,4 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 @media (hover: none) { .poster-info > * { opacity: 1; transform: none; } .poster .fav { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .poster-info > *, .poster-cover { transition: none; } }
 .poster .reacts { justify-content: flex-start; align-self: flex-start; margin-left: 0; }
+.news-meta .poster-uni { white-space: nowrap; }

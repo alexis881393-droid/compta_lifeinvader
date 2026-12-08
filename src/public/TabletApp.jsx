@@ -629,10 +629,9 @@ function News({ items, q, onAction }) {
       <article className="news-hero" onClick={() => hero.button_kind !== 'none' && onAction(hero)}>
         <NewsMedia src={hero.image_url} mag={hero.auto} />
         <div className="news-hero-txt">
-          <div className="news-meta"><NewsTag n={hero} /><span>{fmtDate(hero.created_at)}</span></div>
+          <div className="news-meta"><NewsTag n={hero} />{hero.category && <span className="poster-uni" style={{ '--c': hero.category_color }}>{hero.category}</span>}<span>{fmtDate(hero.created_at)}</span></div>
           <h2>{hero.title}</h2>
           {hero.body && <p>{hero.body}</p>}
-          {hero.category && <span className="cat-chip" style={{ '--c': hero.category_color }}>{hero.category}</span>}
           <NewsBtn n={hero} onAction={onAction} big />
         </div>
       </article>
@@ -643,7 +642,7 @@ function News({ items, q, onAction }) {
             <article key={n.key} className="news-card" onClick={() => n.button_kind !== 'none' && onAction(n)}>
               <NewsMedia src={n.image_url} mag={n.auto} />
               <div className="news-card-txt">
-                <div className="news-meta"><NewsTag n={n} /><span>{fmtDate(n.created_at)}</span></div>
+                <div className="news-meta"><NewsTag n={n} />{n.category && <span className="poster-uni" style={{ '--c': n.category_color }}>{n.category}</span>}<span>{fmtDate(n.created_at)}</span></div>
                 <h4>{n.title}</h4>
                 {n.body && <p>{n.body}</p>}
                 <NewsBtn n={n} onAction={onAction} />
