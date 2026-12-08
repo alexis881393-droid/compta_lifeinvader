@@ -2,14 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   House, BookOpenText, BookmarkSimple, UserCircle, SignOut, MagnifyingGlass, ArrowsClockwise,
   ArrowLeft, MagnifyingGlassPlus, MagnifyingGlassMinus, CalendarCheck, Receipt, LockKey, Check, X, Sparkle, Smiley,
-  Megaphone, ArrowRight, ArrowSquareOut, PushPin, Star,
+  Megaphone, ArrowRight, ArrowSquareOut, PushPin, Star, Play, FilmSlate,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/perms'
 import ImageDrop from '../components/ImageDrop'
 import Modal from '../components/Modal'
 import { UNIVERSES, universeOf } from '../lib/universes'
-import LtvPlus from './Ltv'
+import LtvPlus, { Player as LtvPlayer } from './Ltv'
+import { ltvCat, ytThumb } from '../lib/ltv'
 
 const READ_KEY = 'li_pub_read'
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
@@ -566,17 +567,22 @@ function Profile({ token, user, onUser, toast }) {
 
 /* ---------- Accueil : nouveautes ---------- */
 // Annonces faites dans la compta + chaque magazine publie, ajoute automatiquement
-function buildNews(ann, feed) {
+function buildNews(ann, feed, ltv) {
   const mags = (feed ?? []).map((p) => ({
     key: `m${p.id}`, auto: true, title: p.title, body: p.summary, image_url: p.cover_url || p.preview?.[0],
     button_kind: 'magazine', button_target: String(p.id), button_label: 'Lire le magazine',
     created_at: p.published_at, category: universeOf(p.universe)?.label, category_color: universeOf(p.universe)?.color, pub: p,
   }))
+  const vids = (ltv ?? []).filter((v) => v.episodes?.length).map((v) => ({
+    key: `v${v.id}`, auto: 'video', title: v.title, body: v.description, image_url: v.cover_url || ytThumb(v.episodes[0].youtube),
+    button_kind: 'video', button_target: String(v.id), button_label: 'Regarder', created_at: v.created_at,
+    category: ltvCat(v.category)?.label, category_color: ltvCat(v.category)?.color, series: v,
+  }))
   const own = (ann ?? []).map((a) => ({ ...a, key: `a${a.id}` }))
-  return [...own, ...mags].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.created_at) - new Date(a.created_at))
+  return [...own, ...mags, ...vids].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.created_at) - new Date(a.created_at))
 }
 
-const BTN_ICON = { magazine: BookOpenText, link: ArrowSquareOut, tab: ArrowRight }
+const BTN_ICON = { video: Play, magazine: BookOpenText, link: ArrowSquareOut, tab: ArrowRight }
 
 function NewsBtn({ n, onAction, big }) {
   if (!n.button_kind || n.button_kind === 'none') return null
@@ -590,6 +596,7 @@ function NewsBtn({ n, onAction, big }) {
 
 function NewsTag({ n }) {
   if (n.pinned) return <span className="news-tag t-pin"><PushPin size={13} weight="fill" /> À la une</span>
+  if (n.auto === 'video') return <span className="news-tag t-mag"><FilmSlate size={13} weight="fill" /> Nouvelle vidéo</span>
   if (n.auto) return <span className="news-tag t-mag"><BookOpenText size={13} weight="fill" /> Nouveau magazine</span>
   return <span className="news-tag"><Megaphone size={13} weight="fill" /> Annonce</span>
 }
@@ -617,7 +624,7 @@ function News({ items, q, onAction }) {
   return (
     <div className="news">
       <article className="news-hero" onClick={() => hero.button_kind !== 'none' && onAction(hero)}>
-        <NewsMedia src={hero.image_url} mag={hero.auto} />
+        <NewsMedia src={hero.image_url} mag={hero.auto === true} />
         <div className="news-hero-txt">
           <div className="news-meta"><NewsTag n={hero} />{hero.category && <span className="poster-uni" style={{ '--c': hero.category_color }}>{hero.category}</span>}<span>{fmtDate(hero.created_at)}</span></div>
           <h2>{hero.title}</h2>
@@ -630,7 +637,7 @@ function News({ items, q, onAction }) {
         <div className="news-grid">
           {rest.map((n) => (
             <article key={n.key} className="news-card" onClick={() => n.button_kind !== 'none' && onAction(n)}>
-              <NewsMedia src={n.image_url} mag={n.auto} />
+              <NewsMedia src={n.image_url} mag={n.auto === true} />
               <div className="news-card-txt">
                 <div className="news-meta"><NewsTag n={n} />{n.category && <span className="poster-uni" style={{ '--c': n.category_color }}>{n.category}</span>}<span>{fmtDate(n.created_at)}</span></div>
                 <h4>{n.title}</h4>
@@ -664,6 +671,8 @@ const TABS = [
 export default function TabletApp({ token, user, onUser, onLogout, onExpired }) {
   const [tab, setTab] = useState('news')
   const [ann, setAnn] = useState(null)
+  const [ltv, setLtv] = useState([])
+  const [video, setVideo] = useState(null)
   const [uni, setUni] = useState(null)
   const [feed, setFeed] = useState(null)
   const [side, setSide] = useState({ ads: null, influencers: null })
@@ -686,6 +695,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
       supabase.rpc('pub_sidebar', { p_token: token }),
     ])
     supabase.rpc('pub_announcements', { p_token: token }).then(({ data }) => setAnn(data ?? []))
+    supabase.rpc('pub_ltv', { p_token: token }).then(({ data }) => setLtv(data ?? []))
     setSpin(false)
     if (f.error) return onExpired()
     setFeed((f.data ?? []).filter((p) => p.kind === 'magazine'))
@@ -731,8 +741,9 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
     toast(data ? 'Ajouté à tes favoris' : 'Retiré de tes favoris')
   }
 
-  const news = useMemo(() => (feed && ann ? buildNews(ann, feed) : null), [feed, ann])
+  const news = useMemo(() => (feed && ann ? buildNews(ann, feed, ltv) : null), [feed, ann, ltv])
   function newsAction(n) {
+    if (n.button_kind === 'video') return setVideo({ s: n.series, i: 0 })
     if (n.button_kind === 'magazine') {
       const p = n.pub || feed?.find((x) => String(x.id) === String(n.button_target))
       if (!p) return toast('Ce magazine n’est pas encore disponible.', true)
@@ -793,6 +804,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
         </main>
       </div>
 
+      {video && <LtvPlayer s={video.s} index={video.i} onIndex={(i) => setVideo((v) => ({ ...v, i }))} onClose={() => setVideo(null)} />}
       {open?.kind === 'magazine' && <MagazineReader pub={open} onClose={close} onFav={toggleFav} onReact={react} />}
 
       {infl && (

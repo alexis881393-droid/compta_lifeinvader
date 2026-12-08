@@ -158,7 +158,7 @@ function Tile({ s, onHover, onPlay }) {
 }
 
 /* Lecteur plein ecran : lecteur YouTube complet (on peut passer les pubs s'il y en a) */
-function Player({ s, index, onIndex, onClose }) {
+export function Player({ s, index, onIndex, onClose }) {
   const ep = s.episodes[index]
   useEffect(() => {
     const k = (e) => {
