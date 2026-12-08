@@ -14,3 +14,6 @@ begin
 end $$;
 
 grant execute on function public.team_delete(uuid, bigint) to anon, authenticated;
+
+-- recharge la liste des fonctions de l'API
+notify pgrst, 'reload schema';
