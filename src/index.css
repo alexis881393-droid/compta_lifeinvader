@@ -1240,3 +1240,126 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 @media (prefers-reduced-motion: reduce) { .poster-info > *, .poster-cover { transition: none; } }
 .poster .reacts { justify-content: flex-start; align-self: flex-start; margin-left: 0; }
 .news-meta .poster-uni { white-space: nowrap; }
+
+/* ======================= LTV+ (facon plateforme de streaming) ======================= */
+.ltv { --pad: clamp(16px, 2.2vw, 34px); margin: -22px calc(-1 * var(--pad)) 0; min-width: 0; }
+/* Vedette */
+.ltv-hero { position: relative; height: clamp(380px, 58vh, 620px); overflow: hidden; container-type: size; transition: height 0.7s var(--ease); background: #000; }
+.ltv-hero:hover { height: clamp(440px, 74vh, 820px); }
+.ltv-hero.sk { margin: 22px var(--pad); height: 420px; border-radius: 20px; }
+.ltv-hero-media { position: absolute; inset: 0; }
+.ltv-hero-media > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.02); transition: transform 1.2s var(--ease); }
+.ltv-hero:hover .ltv-hero-media > img { transform: scale(1.06); }
+.ltv-teaser { position: absolute; left: 50%; top: 50%; width: max(100cqw, 177.78cqh); height: max(100cqh, 56.25cqw); transform: translate(-50%, -50%) scale(1.18); border: 0; pointer-events: none; opacity: 0; transition: opacity 1s var(--ease); }
+.ltv-teaser.ready { opacity: 1; }
+.ltv-hero-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #0b0b0dee 0%, #0b0b0d99 32%, transparent 62%), linear-gradient(0deg, var(--bg, #0b0b0d) 0%, transparent 34%); transition: opacity 0.6s var(--ease); }
+.ltv-hero:hover .ltv-hero-shade { opacity: 0.8; }
+.ltv-hero-txt { position: absolute; left: calc(var(--pad) + 8px); bottom: clamp(40px, 12cqh, 110px); width: min(560px, 46cqw); display: flex; flex-direction: column; align-items: flex-start; gap: 14px; animation: rise 0.7s var(--ease) both; }
+.ltv-hero-cat { height: 44px; width: auto; filter: drop-shadow(0 4px 14px #000a); }
+.ltv-hero-txt h2 { margin: 0; font-size: clamp(32px, 4.2vw, 62px); line-height: 1; letter-spacing: -0.03em; text-shadow: 0 4px 30px #000c; }
+.ltv-hero-txt p { margin: 0; font-size: clamp(14px, 1.2vw, 17px); line-height: 1.55; color: #ffffffd9; text-shadow: 0 2px 12px #000; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: opacity 0.5s; }
+.ltv-hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.ltv-hero-meta { color: #ffffffb3; font-size: 14px; }
+.ltv-mute { position: absolute; right: calc(var(--pad) + 8px); bottom: clamp(48px, 14cqh, 120px); display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #ffffffb3; background: #0006; color: #fff; cursor: pointer; transition: background 0.2s, transform 0.2s; }
+.ltv-mute:hover { background: #fff3; transform: scale(1.06); }
+/* Boutons */
+.ltv-btn { display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 26px; border-radius: 8px; border: 0; font: 700 17px var(--font); cursor: pointer; transition: transform 0.2s var(--ease), background 0.2s, box-shadow 0.2s; }
+.ltv-btn.play { background: #fff; color: #0b0b0d; }
+.ltv-btn.play:hover { background: #ffffffd9; transform: translateY(-1px); }
+.ltv-btn.ghost { background: #6d6d6eb3; color: #fff; backdrop-filter: blur(6px); }
+.ltv-btn.ghost:hover, .ltv-btn.ghost.on { background: #6d6d6e66; }
+.ltv-btn svg { transition: transform 0.25s var(--ease); }
+.ltv-btn.ghost.on svg { transform: rotate(180deg); }
+.ltv-btn:active { transform: scale(0.97); }
+.ltv-round { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; border: 2px solid #ffffff80; background: #1c1c20cc; color: #fff; cursor: pointer; transition: transform 0.2s, background 0.2s, border-color 0.2s; }
+.ltv-round:hover { border-color: #fff; transform: scale(1.06); }
+.ltv-round.play { background: #fff; color: #0b0b0d; border-color: #fff; }
+.ltv-round:disabled { opacity: 0.35; cursor: default; transform: none; }
+/* Liste des episodes */
+.ltv-eps { position: relative; }
+.ltv-eps-list { position: absolute; left: 0; top: calc(100% + 8px); z-index: 30; width: min(380px, 80vw); max-height: 340px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; border-radius: 12px; background: #181818f5; border: 1px solid #ffffff1f; box-shadow: 0 24px 50px #000c; backdrop-filter: blur(10px); animation: rise 0.25s var(--ease); }
+.ltv-eps-list.up { top: auto; bottom: calc(100% + 8px); }
+.ltv-eps-list button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: #fff; font: 500 14px var(--font); text-align: left; cursor: pointer; }
+.ltv-eps-list button:hover { background: #ffffff14; }
+.ltv-eps-n { width: 22px; text-align: center; color: #ffffff99; font-weight: 700; }
+.ltv-eps-img { position: relative; display: grid; place-items: center; flex: 0 0 96px; aspect-ratio: 16 / 9; border-radius: 6px; background: #222 center / cover; color: #fff; }
+.ltv-eps-img > svg { padding: 6px; width: 28px; height: 28px; border-radius: 50%; background: #0009; opacity: 0; transition: opacity 0.2s; }
+.ltv-eps-list button:hover .ltv-eps-img > svg, .ltv-player-list button:hover .ltv-eps-img > svg { opacity: 1; }
+.ltv-eps-t { flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Rangees */
+.ltv-rows { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 30px; margin-top: -40px; padding-bottom: 30px; }
+.ltv-row-title { margin: 0 0 10px; padding: 0 calc(var(--pad) + 8px); }
+.ltv-row-title img { height: 38px; width: auto; display: block; }
+.ltv-row-wrap { position: relative; }
+.ltv-track { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(220px, 19vw, 320px); gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 calc(var(--pad) + 8px); padding: 8px calc(var(--pad) + 8px); scrollbar-width: none; }
+.ltv-track::-webkit-scrollbar { display: none; }
+.ltv-tile { position: relative; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 8px; overflow: hidden; cursor: pointer; background: #1a1a1f; scroll-snap-align: start; transition: transform 0.3s var(--ease), box-shadow 0.3s var(--ease); }
+.ltv-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ltv-tile-txt { position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column; gap: 2px; padding: 26px 12px 10px; text-align: left; color: #fff; background: linear-gradient(0deg, #000d, transparent); font-family: var(--font); }
+.ltv-tile-txt strong { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ltv-tile-txt small { font-size: 12px; color: #ffffffb3; }
+.ltv-tile:hover { transform: scale(1.03); box-shadow: 0 10px 30px #000a; }
+.ltv-arrow { position: absolute; top: 8px; bottom: 8px; z-index: 3; width: calc(var(--pad) + 8px); min-width: 44px; border: 0; color: #fff; cursor: pointer; opacity: 0; transition: opacity 0.25s, background 0.25s; }
+.ltv-arrow.l { left: 0; background: linear-gradient(90deg, #000c, #0000); }
+.ltv-arrow.r { right: 0; background: linear-gradient(-90deg, #000c, #0000); }
+.ltv-row-wrap:hover .ltv-arrow { opacity: 1; }
+.ltv-arrow:hover svg { transform: scale(1.25); }
+/* Apercu au survol */
+.ltv-pop { position: fixed; z-index: 80; border-radius: 12px; overflow: visible; background: #181818; box-shadow: 0 30px 70px #000000e6, 0 0 0 1px #ffffff14; cursor: pointer; transform-origin: var(--ox) 40%; animation: ltv-pop 0.32s var(--ease) both; }
+@keyframes ltv-pop { from { opacity: 0; transform: scale(0.68); } to { opacity: 1; transform: none; } }
+.ltv-pop-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px 12px 0 0; container-type: size; background: #000; }
+.ltv-pop-media > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ltv-pop-body { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; }
+.ltv-pop-actions { display: flex; align-items: center; gap: 10px; }
+.ltv-pop-actions .ltv-btn { height: 42px; padding: 0 16px; font-size: 15px; }
+.ltv-pop-body strong { font-size: 17px; }
+.ltv-pop-meta { display: flex; align-items: center; gap: 10px; color: #ffffffb3; font-size: 13px; }
+.ltv-pop-meta span { padding: 2px 8px; border-radius: 4px; background: var(--c); color: #fff; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+.ltv-pop-body p { margin: 0; color: #ffffffb3; font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* Lecteur */
+.ltv-player { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; background: #000; animation: fade 0.3s var(--ease); }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.ltv-player-top { display: flex; align-items: center; gap: 16px; padding: 14px 20px; background: linear-gradient(180deg, #000, #0000); }
+.ltv-player-top > div:not(.ltv-player-nav) { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ltv-player-top small { color: #ffffff99; font-size: 13px; }
+.ltv-player-top strong { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ltv-player-nav { display: flex; gap: 10px; }
+.ltv-player-main { flex: 1; display: grid; grid-template-columns: 1fr; min-height: 0; }
+.ltv-player-main.with-list { grid-template-columns: minmax(0, 1fr) 340px; }
+.ltv-player-video { position: relative; min-height: 0; display: grid; place-items: center; padding: 0 20px 20px; }
+.ltv-player-video iframe { width: 100%; max-height: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #000; box-shadow: 0 0 80px #e3121a1f; }
+.ltv-player-list { display: flex; flex-direction: column; gap: 6px; padding: 0 16px 20px 0; overflow-y: auto; }
+.ltv-player-list > strong { padding: 4px 8px 8px; font-size: 16px; }
+.ltv-player-list button { display: flex; align-items: center; gap: 12px; padding: 8px; border: 0; border-radius: 10px; background: transparent; color: #fff; font: 500 14px var(--font); text-align: left; cursor: pointer; }
+.ltv-player-list button span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.ltv-player-list button small { color: #ffffff80; font-size: 12px; }
+.ltv-player-list button:hover { background: #ffffff10; }
+.ltv-player-list button.on { background: #e3121a26; box-shadow: inset 0 0 0 1px #e3121a66; }
+.eq { display: flex; align-items: flex-end; gap: 2px; height: 16px; padding: 4px; border-radius: 4px; background: #000a; }
+.eq i { width: 3px; background: var(--red-hi, #ff3b43); animation: eq 0.9s ease-in-out infinite; }
+.eq i:nth-child(2) { animation-delay: 0.2s; } .eq i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+@media (max-width: 900px) { .ltv-player-main.with-list { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .ltv-player-list { padding: 0 16px 16px; } .ltv-hero-txt { width: calc(100% - 2 * var(--pad)); } }
+@media (prefers-reduced-motion: reduce) { .ltv-hero, .ltv-pop { transition: none; animation: none; } }
+/* Compta : series LTV+ */
+.ltv-pick { display: flex; flex-wrap: wrap; gap: 10px; }
+.ltv-pick button { --c: #e3121a; padding: 10px 12px; border-radius: 14px; border: 2px solid transparent; background: #ffffff08; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.ltv-pick button img { height: 34px; width: auto; display: block; filter: grayscale(0.6) brightness(0.75); transition: filter 0.2s; }
+.ltv-pick button.on { border-color: var(--c); background: #ffffff12; }
+.ltv-pick button.on img, .ltv-pick button:hover img { filter: none; }
+.ep-edit { display: flex; flex-direction: column; gap: 10px; }
+.ep-row { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; background: #ffffff06; border: 1px solid #ffffff10; }
+.ep-thumb { position: relative; display: grid; place-items: center; flex: 0 0 120px; aspect-ratio: 16 / 9; border-radius: 8px; background: #1b1b20 center / cover; color: #ffffff66; }
+.ep-thumb b { position: absolute; left: 6px; top: 6px; padding: 1px 7px; border-radius: 6px; background: #000b; color: #fff; font-size: 12px; }
+.ep-fields { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ep-fields input.bad { border-color: #ff4d55; }
+.ep-tools { display: flex; flex-direction: column; gap: 4px; }
+.ltv-admin-sec { margin: 18px 0 26px; }
+.ltv-admin-logo { height: 32px; width: auto; display: block; margin-bottom: 12px; }
+.ltv-admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.ltv-admin-card { position: relative; border-radius: 14px; overflow: hidden; background: var(--panel, #141418); border: 1px solid #ffffff10; cursor: pointer; transition: transform 0.25s var(--ease), border-color 0.25s; }
+.ltv-admin-card:hover { transform: translateY(-3px); border-color: #e3121a66; }
+.ltv-admin-card.muted { opacity: 0.55; }
+.ltv-admin-img { display: flex; gap: 6px; align-items: flex-start; padding: 8px; aspect-ratio: 16 / 9; background: #1b1b20 center / cover; }
+.ltv-admin-txt { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; }
+.ltv-admin-txt small { color: var(--mute); }

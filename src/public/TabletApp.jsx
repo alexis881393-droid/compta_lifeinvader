@@ -9,6 +9,7 @@ import { money } from '../lib/perms'
 import ImageDrop from '../components/ImageDrop'
 import Modal from '../components/Modal'
 import { UNIVERSES, universeOf } from '../lib/universes'
+import LtvPlus from './Ltv'
 
 const READ_KEY = 'li_pub_read'
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
@@ -654,7 +655,8 @@ function NavIcon({ name, Fallback, on }) {
 /* ---------- Application ---------- */
 const TABS = [
   { key: 'news', label: 'Accueil', icon: House, png: 'accueil', title: (u) => `Bonjour ${u.display_name || u.username}` },
-  { key: 'home', label: 'Magazines', icon: BookOpenText, title: () => 'Li Magazine' },
+  { key: 'home', label: 'Magazines', icon: BookOpenText, brand: '/brand/li-magazine.png', title: () => 'Li Magazine' },
+  { key: 'ltv', label: 'LTV+', icon: BookOpenText, brand: '/brand/li-ltv.png', title: () => 'LTV+' },
   { key: 'saved', label: 'Favoris', icon: BookmarkSimple, png: 'favoris', title: () => 'Mes favoris' },
   { key: 'profile', label: 'Profil', icon: UserCircle, png: 'profil', title: () => 'Mon profil' },
 ]
@@ -748,10 +750,10 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
       <nav className="rail" aria-label="Navigation">
         <button className="rail-logo" onClick={() => setTab('news')} aria-label="Lifeinvader"><img src="/brand/li-logo.png" alt="Lifeinvader" draggable={false} /></button>
         <div className="rail-items">
-          {TABS.map(({ key, label, icon: Ico, png }) => (
-            <button key={key} className={`rail-btn${tab === key ? ' on' : ''}${key === 'home' ? ' brand' : ''}${png ? ' pack' : ''}`} onClick={() => { setTab(key); setQ(''); if (key === 'home') setUni(null) }} aria-current={tab === key ? 'page' : undefined} aria-label={label}>
-              {key === 'home'
-                ? <img src="/brand/li-magazine.png" alt="Lifeinvader Magazine" draggable={false} />
+          {TABS.map(({ key, label, icon: Ico, png, brand }) => (
+            <button key={key} className={`rail-btn${tab === key ? ' on' : ''}${brand ? ' brand' : ''}${png ? ' pack' : ''}`} onClick={() => { setTab(key); setQ(''); if (key === 'home') setUni(null) }} aria-current={tab === key ? 'page' : undefined} aria-label={label}>
+              {brand
+                ? <img src={brand} alt={label} draggable={false} />
                 : <><NavIcon name={png} Fallback={Ico} on={tab === key} /><span>{label}</span></>}
               {key === 'saved' && feed?.some((p) => p.fav) && <i className="rail-count">{feed.filter((p) => p.fav).length}</i>}
             </button>
@@ -766,7 +768,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
             <span className="li-flat small"><b>Life</b>invader</span>
             <h1>{current.title(user)}</h1>
           </div>
-          {tab !== 'profile' && tab !== 'home' && (
+          {tab !== 'profile' && tab !== 'home' && tab !== 'ltv' && (
             <div className="app-search">
               <MagnifyingGlass size={18} />
               <input placeholder={tab === 'news' ? 'Rechercher une nouveauté' : 'Rechercher un magazine'} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -785,6 +787,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
         <main className="app-body">
           {tab === 'news' && <Home side={side} onPickInfl={setInfl}><News items={news} q={q} onAction={newsAction} /></Home>}
           {tab === 'home' && <Home side={side} onPickInfl={setInfl}><Magazines feed={feed} q={q} setQ={setQ} uni={uni} setUni={setUni} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></Home>}
+          {tab === 'ltv' && <LtvPlus token={token} />}
           {tab === 'saved' && <div className="saved-wrap"><Feed saved feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></div>}
           {tab === 'profile' && <Profile token={token} user={user} onUser={onUser} toast={toast} />}
         </main>

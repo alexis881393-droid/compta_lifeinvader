@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { MagnifyingGlass, Copy, Check, Newspaper, BookOpenText, UserCirclePlus, CurrencyDollar, Hourglass, ArrowUp, ArrowDown, Trash, UploadSimple, Star, Megaphone, Crop } from '@phosphor-icons/react'
+import { MagnifyingGlass, Copy, Check, Newspaper, BookOpenText, UserCirclePlus, CurrencyDollar, Hourglass, ArrowUp, ArrowDown, Trash, UploadSimple, Star, Megaphone, Crop, FilmSlate } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
@@ -9,6 +9,7 @@ import ImageDrop from '../components/ImageDrop'
 import { useCropper, urlToFile, A4 } from '../components/Cropper'
 import { Influencers, Ads } from './tablet/Promo'
 import Announcements from './tablet/Announcements'
+import Ltv from './tablet/Ltv'
 import { UNIVERSES, universeOf } from '../lib/universes'
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -370,12 +371,14 @@ export default function Tablet() {
         <button role="tab" aria-selected={tab === 'subs'} className={tab === 'subs' ? 'on' : ''} onClick={() => setTab('subs')}><UserCirclePlus size={18} /> Abonnés</button>
         <button role="tab" aria-selected={tab === 'news'} className={tab === 'news' ? 'on' : ''} onClick={() => setTab('news')}><Megaphone size={18} /> Annonces</button>
         <button role="tab" aria-selected={tab === 'pubs'} className={tab === 'pubs' ? 'on' : ''} onClick={() => setTab('pubs')}><BookOpenText size={18} /> Magazines</button>
+        <button role="tab" aria-selected={tab === 'ltv'} className={tab === 'ltv' ? 'on' : ''} onClick={() => setTab('ltv')}><FilmSlate size={18} /> LTV+</button>
         <button role="tab" aria-selected={tab === 'infl'} className={tab === 'infl' ? 'on' : ''} onClick={() => setTab('infl')}><Star size={18} /> Influenceurs</button>
         <button role="tab" aria-selected={tab === 'ads'} className={tab === 'ads' ? 'on' : ''} onClick={() => setTab('ads')}><Megaphone size={18} /> Publicités</button>
       </div>
       {tab === 'subs' && <Subscribers token={token} isBoss={isBoss} />}
       {tab === 'news' && <Announcements token={token} />}
       {tab === 'pubs' && <Publications token={token} />}
+      {tab === 'ltv' && <Ltv token={token} />}
       {tab === 'infl' && <Influencers token={token} />}
       {tab === 'ads' && <Ads token={token} />}
     </>
