@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   House, BookOpenText, BookmarkSimple, UserCircle, SignOut, MagnifyingGlass, ArrowsClockwise,
   ArrowLeft, MagnifyingGlassPlus, MagnifyingGlassMinus, CalendarCheck, Receipt, LockKey, Check, X, Sparkle, Smiley,
-  Megaphone, ArrowRight, ArrowSquareOut, PushPin, Star, Play, FilmSlate,
+  Megaphone, ArrowRight, ArrowSquareOut, PushPin, Star, Play, FilmSlate, Crown,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/perms'
@@ -376,9 +376,11 @@ function Featured({ list, onPick }) {
       {list?.length === 0 && <p className="col-empty">Aucun influenceur en vedette pour le moment.</p>}
       {list?.length > 0 && (
         <div className="infl-tiles">
-          {list.map((i) => (
-            <button key={i.id} className="infl-tile" onClick={() => onPick(i)} title={i.bio || i.name}>
+          {list.map((i, k) => (
+            <button key={i.id} className={`infl-tile${k < 3 ? ` rank rank-${k + 1}` : ''}`} onClick={() => onPick(i)} title={i.bio || i.name}>
               <span className="infl-photo" style={i.avatar_url ? { backgroundImage: `url(${i.avatar_url})` } : undefined}>{!i.avatar_url && i.name.charAt(0)}</span>
+              {k < 3 && <span className="infl-shine" />}
+              {k < 3 && <span className="infl-medal" aria-label={['1er', '2e', '3e'][k]}>{k === 0 ? <Crown size={18} weight="fill" /> : k + 1}</span>}
               <span className="infl-tile-txt">
                 <strong>{i.name}</strong>
                 <small>{nf(i.followers)} abonnés</small>
