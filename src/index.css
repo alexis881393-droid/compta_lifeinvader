@@ -1063,3 +1063,11 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .cat-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; scrollbar-width: none; }
 .cat-chips::-webkit-scrollbar { display: none; }
 .cat-chips .chip { flex-shrink: 0; }
+
+/* rail : icone Li Magazine a la place d'Accueil */
+.rail-btn.brand { padding: 8px 6px; }
+.rail-btn.brand img { width: 64px; height: auto; display: block; filter: grayscale(0.55) brightness(0.8); opacity: 0.85; transition: filter 0.3s var(--ease), transform 0.3s var(--ease), opacity 0.3s var(--ease); }
+.rail-btn.brand:hover img { filter: none; opacity: 1; transform: scale(1.05); }
+.rail-btn.brand.on { background: transparent; box-shadow: none; }
+.rail-btn.brand.on img { filter: drop-shadow(0 6px 14px #e3121a80); opacity: 1; }
+@media (max-width: 820px) { .rail-btn.brand img { width: 46px; } }

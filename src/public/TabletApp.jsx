@@ -544,7 +544,7 @@ function Profile({ token, user, onUser, toast }) {
 
 /* ---------- Application ---------- */
 const TABS = [
-  { key: 'home', label: 'Accueil', icon: House, title: (u) => `Bonjour ${u.display_name || u.username}` },
+  { key: 'home', label: 'Magazines', icon: House, title: (u) => `Bonjour ${u.display_name || u.username}` },
   { key: 'saved', label: 'Favoris', icon: BookmarkSimple, title: () => 'Mes favoris' },
   { key: 'profile', label: 'Profil', icon: UserCircle, title: () => 'Mon profil' },
 ]
@@ -625,9 +625,10 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
         <button className="rail-logo" onClick={() => setTab('home')} aria-label="Accueil"><span>L</span></button>
         <div className="rail-items">
           {TABS.map(({ key, label, icon: Ico }) => (
-            <button key={key} className={`rail-btn${tab === key ? ' on' : ''}`} onClick={() => { setTab(key); setQ('') }} aria-current={tab === key ? 'page' : undefined}>
-              <Ico size={26} weight={tab === key ? 'fill' : 'regular'} />
-              <span>{label}</span>
+            <button key={key} className={`rail-btn${tab === key ? ' on' : ''}${key === 'home' ? ' brand' : ''}`} onClick={() => { setTab(key); setQ('') }} aria-current={tab === key ? 'page' : undefined} aria-label={label}>
+              {key === 'home'
+                ? <img src="/brand/li-magazine.png" alt="Lifeinvader Magazine" draggable={false} />
+                : <><Ico size={26} weight={tab === key ? 'fill' : 'regular'} /><span>{label}</span></>}
               {key === 'saved' && feed?.some((p) => p.fav) && <i className="rail-count">{feed.filter((p) => p.fav).length}</i>}
             </button>
           ))}
