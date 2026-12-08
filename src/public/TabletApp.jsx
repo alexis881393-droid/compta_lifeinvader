@@ -119,7 +119,7 @@ function Card({ p, isNew, onOpen, onFav, onReact }) {
       </div>
       <div className="pcard-body">
         <div className="pcard-top">
-          <span className="kind-pill mag"><BookOpenText size={13} weight="bold" /> Magazine</span>
+          <span className="row" style={{ gap: 6 }}><span className="kind-pill mag"><BookOpenText size={13} weight="bold" /> Magazine</span>{p.category && <span className="cat-chip small" style={{ '--c': p.category_color }}>{p.category}</span>}</span>
           <FavBtn p={p} onFav={onFav} />
         </div>
         <h3>{p.title}</h3>
@@ -411,11 +411,34 @@ function Sponsored({ ads }) {
 }
 
 function Feed({ feed, q, saved, isNew, onOpen, onFav, onReact }) {
-  const items = feed && feed.filter((p) =>
-    (!saved || p.fav) && (!q || `${p.title} ${p.summary}`.toLowerCase().includes(q.toLowerCase())))
+  const [cat, setCat] = useState('all')
+  const base = useMemo(() => feed && feed.filter((p) => !saved || p.fav), [feed, saved])
+  // categories presentes dans les magazines publies, dans l'ordre choisi par la redaction
+  const cats = useMemo(() => {
+    const m = new Map()
+    for (const p of base ?? []) if (p.category_id) m.set(p.category_id, { id: p.category_id, name: p.category, color: p.category_color, pos: p.category_pos ?? 0, n: (m.get(p.category_id)?.n ?? 0) + 1 })
+    return [...m.values()].sort((x, y) => x.pos - y.pos || x.name.localeCompare(y.name))
+  }, [base])
+  const others = (base ?? []).filter((p) => !p.category_id).length
+  const active = cat === 'all' || cat === 'none' || cats.some((c) => c.id === cat) ? cat : 'all'
+  const items = base && base.filter((p) =>
+    (active === 'all' || (active === 'none' ? !p.category_id : p.category_id === active)) &&
+    (!q || `${p.title} ${p.summary} ${p.category ?? ''}`.toLowerCase().includes(q.toLowerCase())))
   return (
     <div className="feed-col">
-      <h2 className="sec-title feed-head">{saved ? 'Mes magazines favoris' : 'Les magazines'}{items && <i>{items.length}</i>}</h2>
+      {cats.length > 0 ? (
+        <div className="chips cat-chips">
+          <button className={`chip${active === 'all' ? ' on' : ''}`} onClick={() => setCat('all')}>Tous<i>{base.length}</i></button>
+          {cats.map((c) => (
+            <button key={c.id} className={`chip cat${active === c.id ? ' on' : ''}`} style={{ '--c': c.color }} onClick={() => setCat(c.id)}>
+              <span className="cat-dot" />{c.name}<i>{c.n}</i>
+            </button>
+          ))}
+          {others > 0 && <button className={`chip${active === 'none' ? ' on' : ''}`} onClick={() => setCat('none')}>Autres<i>{others}</i></button>}
+        </div>
+      ) : (
+        <h2 className="sec-title feed-head">{saved ? 'Mes magazines favoris' : 'Les magazines'}{items && <i>{items.length}</i>}</h2>
+      )}
       {!feed && <div className="feed-list">{[0, 1, 2, 3].map((i) => <div key={i} className="pcard skeleton" />)}</div>}
       {items && !items.length && (q
         ? <Empty icon={MagnifyingGlass} title="Aucun résultat" text={`Rien ne correspond à « ${q} ».`} />
