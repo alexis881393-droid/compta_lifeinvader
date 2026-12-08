@@ -1101,8 +1101,8 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .news-media-ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--red-hi); background: radial-gradient(circle at 50% 40%, #e3121a2e, transparent 70%); }
 .news-meta { display: flex; align-items: center; gap: 10px; color: var(--mute); font-size: 13px; }
 .news-tag { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; background: #ffffff10; color: var(--text); }
-.news-tag.mag { background: #e3121a26; color: #ff9aa0; }
-.news-tag.pin { background: linear-gradient(135deg, #ff2d36, #b30d14); color: #fff; box-shadow: 0 4px 14px #e3121a59; }
+.news-tag.t-mag { background: #e3121a26; color: #ff9aa0; }
+.news-tag.t-pin { background: linear-gradient(135deg, #ff2d36, #b30d14); color: #fff; box-shadow: 0 4px 14px #e3121a59; }
 .news-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; padding: 10px 18px; border: 0; border-radius: 14px; font: 700 14px var(--font); color: #fff; cursor: pointer; background: linear-gradient(180deg, #ff2d36, #c40f17); box-shadow: 0 6px 18px #e3121a4d, inset 0 1px 0 #ffffff40; transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease); white-space: nowrap; }
 .news-btn.big { margin-top: 6px; padding: 14px 24px; font-size: 16px; border-radius: 16px; }
 .news-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 26px #e3121a73, inset 0 1px 0 #ffffff40; }
@@ -1125,3 +1125,12 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .news-meta { flex-wrap: wrap; row-gap: 6px; }
 .news-tag, .news-meta > span:last-child { white-space: nowrap; }
 .news-card .news-tag { font-size: 11px; padding: 4px 9px; }
+/* Accueil dans la colonne centrale (influenceurs a gauche, sponsorise a droite) */
+.home > .news { container-type: inline-size; min-width: 0; }
+.home .news-grid { grid-template-columns: minmax(0, 1fr); }
+.home .news-card { grid-template-columns: 170px minmax(0, 1fr); }
+@container (max-width: 760px) {
+  .news-hero { grid-template-columns: 1fr; }
+  .news-hero .news-media { min-height: 260px; }
+  .news-hero-txt { padding: 26px 28px; }
+}

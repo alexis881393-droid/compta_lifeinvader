@@ -449,11 +449,11 @@ function Feed({ feed, q, saved, isNew, onOpen, onFav, onReact }) {
   )
 }
 
-function Home({ side, onPickInfl, ...feedProps }) {
+function Home({ side, onPickInfl, children, ...feedProps }) {
   return (
     <div className="home">
       <aside className="home-left"><Featured list={side.influencers} onPick={onPickInfl} /></aside>
-      <Feed {...feedProps} />
+      {children || <Feed {...feedProps} />}
       <aside className="home-side"><Sponsored ads={side.ads} /></aside>
     </div>
   )
@@ -568,8 +568,8 @@ function NewsBtn({ n, onAction, big }) {
 }
 
 function NewsTag({ n }) {
-  if (n.pinned) return <span className="news-tag pin"><PushPin size={13} weight="fill" /> À la une</span>
-  if (n.auto) return <span className="news-tag mag"><BookOpenText size={13} weight="fill" /> Nouveau magazine</span>
+  if (n.pinned) return <span className="news-tag t-pin"><PushPin size={13} weight="fill" /> À la une</span>
+  if (n.auto) return <span className="news-tag t-mag"><BookOpenText size={13} weight="fill" /> Nouveau magazine</span>
   return <span className="news-tag"><Megaphone size={13} weight="fill" /> Annonce</span>
 }
 
@@ -763,7 +763,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
         </header>
 
         <main className="app-body">
-          {tab === 'news' && <div className="news-wrap"><News items={news} q={q} onAction={newsAction} /></div>}
+          {tab === 'news' && <Home side={side} onPickInfl={setInfl}><News items={news} q={q} onAction={newsAction} /></Home>}
           {tab === 'home' && <Home side={side} onPickInfl={setInfl} feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} />}
           {tab === 'saved' && <div className="saved-wrap"><Feed saved feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></div>}
           {tab === 'profile' && <Profile token={token} user={user} onUser={onUser} toast={toast} />}
