@@ -70,7 +70,7 @@ export default function Projects() {
           <form onSubmit={create} className="form">
             <label>Titre<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex : Campagne été" required autoFocus /></label>
             <label>Image de couverture</label>
-            <ImageDrop value={cover} onChange={setCover} />
+            <ImageDrop value={cover} onChange={setCover} crop={{ preset: 'l169', title: 'Image du projet' }} />
             <button className="btn">Créer le projet</button>
           </form>
         </Modal>

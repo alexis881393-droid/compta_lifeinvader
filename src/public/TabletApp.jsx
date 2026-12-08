@@ -556,7 +556,7 @@ function Profile({ token, user, onUser, toast }) {
           <h3>Mon compte</h3>
           <div className="p-id"><Avatar user={{ ...user, avatar_url: f.avatar, display_name: f.display }} size={64} /><div><strong>{f.display || user.username}</strong><small>@{user.username}</small></div></div>
           <label>Photo de profil</label>
-          <ImageDrop value={f.avatar} onChange={(v) => setF((s) => ({ ...s, avatar: v }))} />
+          <ImageDrop value={f.avatar} onChange={(v) => setF((s) => ({ ...s, avatar: v }))} crop={{ aspect: 1, round: true, title: 'Photo de profil' }} />
           <label>Nom affiché<input value={f.display} onChange={set('display')} required /></label>
           <label>Téléphone<input value={f.phone} onChange={set('phone')} placeholder="Ex : 555-0187" /></label>
           <button className="btn">Enregistrer mon profil</button>

@@ -985,3 +985,32 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .reader-end .reacts { justify-content: center; }
 @media (max-width: 560px) { .pcard-foot { flex-direction: column; align-items: flex-start; gap: 6px; } .pcard-foot .a-meta { display: none; } }
 @media (prefers-reduced-motion: reduce) { .react-pop, .react-pop button { animation: none; } }
+
+/* recadrage des images */
+.crop-overlay { z-index: 120; }
+.crop-box { position: relative; width: 100%; max-width: 860px; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 22px; background: var(--ink-2); border: 1px solid var(--rule); box-shadow: 0 40px 90px -30px #000; animation: rise 0.35s var(--ease); }
+.crop-box::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 22px 22px 0 0; background: var(--gloss); }
+.crop-head { display: flex; justify-content: space-between; align-items: center; }
+.crop-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; }
+.crop-head small { color: var(--mute); font-weight: 400; }
+.crop-stage { position: relative; height: min(62vh, 520px); border-radius: 14px; overflow: hidden; background: repeating-conic-gradient(#1c1c21 0 25%, #141417 0 50%) 0 0 / 22px 22px; }
+.crop-stage .reactEasyCrop_CropArea { border: 2px solid #fff; color: #0e0e10b8; box-shadow: 0 0 0 9999em #0e0e10b8; }
+.crop-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.crop-presets .chip { padding: 7px 13px; font-size: 13px; }
+.crop-tools { display: flex; align-items: center; gap: 8px; }
+.crop-tools input[type='range'] { flex: 1; accent-color: var(--red); padding: 0; border: 0; background: none; box-shadow: none; }
+.crop-sep { width: 1px; height: 24px; background: var(--rule); margin: 0 6px; }
+.crop-box .hint-line { margin: 0; }
+.dropzone.round { width: 160px; height: 160px; min-height: 0; border-radius: 50%; margin: 0 auto; background-size: cover; background-position: center; }
+
+/* influenceurs en vedette plus grands */
+.featured { gap: 10px; }
+.infl-row { gap: 14px; padding: 12px 14px; border-radius: 18px; }
+.infl-row .story-ring { padding: 3px; }
+.story-av.sm { width: 64px; height: 64px; font-size: 26px; border-width: 3px; }
+.infl-row-txt { gap: 3px; }
+.infl-row-txt strong { font-size: 17px; }
+.infl-row-txt small { font-size: 13px; }
+.home { grid-template-columns: minmax(270px, 340px) minmax(0, 1fr) minmax(260px, 330px); }
+@media (max-width: 1200px) { .home { grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); } }
+@media (max-width: 820px) { .home { grid-template-columns: 1fr; } }

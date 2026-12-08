@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext'
 import { uploadFile, isImage } from '../lib/upload'
 import Modal from '../components/Modal'
 import ImageDrop from '../components/ImageDrop'
+import { useCropper } from '../components/Cropper'
 import Icon from '../components/Icon'
 
 const TYPE_LABEL = { folder: 'Dossier', text: 'Note', link: 'Lien', task: 'Tâche', image: 'Image', file: 'Fichier' }
@@ -90,7 +91,7 @@ function SettingsModal({ project, token, onClose, onDone }) {
       <form className="form" onSubmit={save}>
         <label>Titre<input value={title} onChange={(e) => setTitle(e.target.value)} required /></label>
         <label>Image de couverture</label>
-        <ImageDrop value={cover} onChange={setCover} />
+        <ImageDrop value={cover} onChange={setCover} crop={{ preset: 'l169', title: 'Image du projet' }} />
         <button className="btn">Enregistrer</button>
         <button type="button" className="btn danger" onClick={del}>Supprimer le projet</button>
       </form>
@@ -106,6 +107,7 @@ export default function ProjectView() {
   const [err, setErr] = useState('')
   const [modal, setModal] = useState(null)
   const [uploading, setUploading] = useState(0)
+  const { cropFiles, cropper } = useCropper()
   const [dragging, setDragging] = useState(false)
 
   const load = useCallback(async () => {
@@ -148,7 +150,11 @@ export default function ProjectView() {
     load()
   }
 
-  const importFiles = useCallback(async (files) => {
+  const importFiles = useCallback(async (raw) => {
+    // les images passent par le recadrage, les autres fichiers partent tels quels
+    const imgs = raw.filter(isImage)
+    const cropped = imgs.length ? await cropFiles(imgs, { title: 'Recadrer avant import' }) : []
+    const files = [...cropped, ...raw.filter((f) => !isImage(f))]
     for (const file of files) {
       setUploading((n) => n + 1)
       try {
@@ -163,11 +169,11 @@ export default function ProjectView() {
       setUploading((n) => n - 1)
     }
     load()
-  }, [token, pid, dir, load])
+  }, [token, pid, dir, load, cropFiles])
 
   // Ctrl+V : colle des images / fichiers dans le dossier ouvert
   useEffect(() => {
-    if (modal) return
+    if (modal || cropper) return
     const h = (e) => {
       const files = [...(e.clipboardData?.files ?? [])]
       if (files.length && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
@@ -177,7 +183,7 @@ export default function ProjectView() {
     }
     document.addEventListener('paste', h)
     return () => document.removeEventListener('paste', h)
-  }, [modal, importFiles])
+  }, [modal, importFiles, cropper])
 
   if (err) return <><Link to="/projets" className="back"><Icon name="back" /> Projets</Link><p className="msg">{err}</p></>
   if (!data) return <p>Chargement…</p>
@@ -187,7 +193,7 @@ export default function ProjectView() {
     <div
       onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
       onDragLeave={(e) => e.currentTarget.contains(e.relatedTarget) || setDragging(false)}
-      onDrop={(e) => { e.preventDefault(); setDragging(false); importFiles(e.dataTransfer.files) }}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); importFiles([...e.dataTransfer.files]) }}
     >
       <Link to="/projets" className="back"><Icon name="back" /> Projets</Link>
       <div className="hero" style={p.cover_url ? { backgroundImage: `linear-gradient(0deg,#0c0c0df5 8%,#0c0c0d33 70%),url(${p.cover_url})` } : undefined}>
@@ -269,6 +275,7 @@ export default function ProjectView() {
           <img className="lightbox" src={modal.item.url} alt={modal.item.title} />
         </div>
       )}
+      {cropper}
     </div>
   )
 }

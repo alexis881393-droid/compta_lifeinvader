@@ -35,7 +35,7 @@ function InfluencerForm({ item, token, onClose, onDone }) {
     <Modal title={item.id ? 'Modifier l’influenceur' : 'Nouvel influenceur'} onClose={onClose}>
       <form className="form" onSubmit={save}>
         <label>Photo de profil</label>
-        <ImageDrop value={f.avatar} onChange={(v) => setF((s) => ({ ...s, avatar: v }))} />
+        <ImageDrop value={f.avatar} onChange={(v) => setF((s) => ({ ...s, avatar: v }))} crop={{ aspect: 1, round: true, title: 'Photo de profil' }} />
         <label>Nom<input value={f.name} onChange={set('name')} placeholder="Ex : Poppy Mitchell" required autoFocus /></label>
         <label>Pseudo Lifeinvader<input value={f.handle} onChange={set('handle')} placeholder="Ex : poppy_mitchell" /></label>
         <label>Stalkers (abonnés)<input type="number" min="0" value={f.followers} onChange={set('followers')} /></label>
@@ -116,7 +116,7 @@ function AdForm({ item, token, count, onClose, onDone }) {
       <form className="form" onSubmit={save}>
         <label>Marque / annonceur<input value={f.brand} onChange={set('brand')} placeholder="Ex : Elitas Travel" required autoFocus /></label>
         <label>Visuel de la pub</label>
-        <ImageDrop value={f.image} onChange={(v) => setF((s) => ({ ...s, image: v }))} />
+        <ImageDrop value={f.image} onChange={(v) => setF((s) => ({ ...s, image: v }))} crop={{ title: 'Visuel de la pub' }} />
         <label>Texte sous le visuel<input value={f.caption} onChange={set('caption')} placeholder="Ex : 10 % de réduction sur ton prochain achat." /></label>
         <div className="two">
           <label>Stalkers de la marque<input type="number" min="0" value={f.stalkers} onChange={set('stalkers')} /></label>

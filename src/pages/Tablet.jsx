@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { MagnifyingGlass, Copy, Check, Newspaper, BookOpenText, UserCirclePlus, CurrencyDollar, Hourglass, ArrowUp, ArrowDown, Trash, UploadSimple, Star, Megaphone } from '@phosphor-icons/react'
+import { MagnifyingGlass, Copy, Check, Newspaper, BookOpenText, UserCirclePlus, CurrencyDollar, Hourglass, ArrowUp, ArrowDown, Trash, UploadSimple, Star, Megaphone, Crop } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
 import { uploadFile, isImage } from '../lib/upload'
 import Modal from '../components/Modal'
 import ImageDrop from '../components/ImageDrop'
+import { useCropper, urlToFile, A4 } from '../components/Cropper'
 import { Influencers, Ads } from './tablet/Promo'
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -149,15 +150,31 @@ function Subscribers({ token, isBoss }) {
 /* ---------------- Publications ---------------- */
 function PagesEditor({ pages, onChange }) {
   const [busy, setBusy] = useState(0)
+  const { cropFiles, cropper } = useCropper()
+  const opts = { aspect: A4, title: 'Page du magazine (A4)', hint: 'Le cadre est au format A4, comme une vraie page.' }
+  const upload = async (files) => {
+    setBusy((n) => n + files.length)
+    const urls = await Promise.all(files.map(async (f) => {
+      try { return await uploadFile(f) } catch (e) { alert(`Envoi impossible (${f.name}) : ${e.message}`); return null } finally { setBusy((n) => n - 1) }
+    }))
+    return urls.filter(Boolean)
+  }
   async function add(files) {
     const list = [...files].filter(isImage)
-    const urls = []
-    for (const f of list) {
-      setBusy((n) => n + 1)
-      try { urls.push(await uploadFile(f)) } catch (e) { alert(`Envoi impossible : ${e.message}`) }
-      setBusy((n) => n - 1)
-    }
+    if (!list.length) return
+    const ready = await cropFiles(list, opts)
+    if (!ready.length) return
+    const urls = await upload(ready)
     onChange([...pages, ...urls])
+  }
+  async function recrop(i) {
+    try {
+      const f = await urlToFile(pages[i])
+      const [out] = await cropFiles([f], opts)
+      if (!out || out === f) return
+      const [url] = await upload([out])
+      if (url) onChange(pages.map((u, k) => (k === i ? url : u)))
+    } catch { alert('Impossible de recadrer cette page.') }
   }
   const move = (i, d) => {
     const n = [...pages]
@@ -176,6 +193,7 @@ function PagesEditor({ pages, onChange }) {
             <div className="page-tools">
               <button type="button" className="icon-btn" onClick={() => move(i, -1)} title="Avancer"><ArrowUp size={14} /></button>
               <button type="button" className="icon-btn" onClick={() => move(i, 1)} title="Reculer"><ArrowDown size={14} /></button>
+              <button type="button" className="icon-btn" onClick={() => recrop(i)} title="Recadrer"><Crop size={14} /></button>
               <button type="button" className="icon-btn" onClick={() => onChange(pages.filter((_, k) => k !== i))} title="Retirer"><Trash size={14} /></button>
             </div>
           </div>
@@ -186,7 +204,8 @@ function PagesEditor({ pages, onChange }) {
           <input type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = '' }} />
         </label>
       </div>
-      <p className="hint-line">Format des pages : A4 portrait, 1240 × 1754 px (ratio 1:1,414), comme la couverture. Une image d'un autre format n'est pas coupée, mais des bords flous la complètent. La couverture ci-dessus est la première page, puis chaque image est une page, affichées deux par deux. Sélectionne ou glisse plusieurs images d'un coup, et utilise les flèches pour changer l'ordre.</p>
+      {cropper}
+      <p className="hint-line">Format des pages : A4 portrait, 1240 × 1754 px (ratio 1:1,414), comme la couverture. Chaque image ajoutée passe par le recadrage au format A4 (tu peux aussi garder l'originale). La couverture ci-dessus est la première page, puis chaque image est une page, affichées deux par deux. Sélectionne ou glisse plusieurs images d'un coup, et utilise les flèches pour changer l'ordre.</p>
     </div>
   )
 }
@@ -224,7 +243,7 @@ function Editor({ pub, token, onClose, onDone }) {
         <label>Titre<input value={f.title} onChange={set('title')} placeholder={isMag ? 'Ex : Lifeinvader Mag, édition de décembre' : 'Ex : Le maire répond à nos questions'} autoFocus /></label>
         <label>Chapeau (court résumé affiché sur la tablette)<textarea rows={2} value={f.summary} onChange={set('summary')} /></label>
         <label>{isMag ? 'Couverture du magazine (première page)' : 'Image de couverture'}</label>
-        <ImageDrop value={f.cover} onChange={(v) => setF((s) => ({ ...s, cover: v }))} />
+        <ImageDrop value={f.cover} onChange={(v) => setF((s) => ({ ...s, cover: v }))} crop={isMag ? { aspect: A4, title: 'Couverture du magazine (A4)' } : { preset: 'l169', title: 'Image de couverture' }} />
         {isMag ? (
           <><label>Pages du magazine</label><PagesEditor pages={f.pages} onChange={(p) => setF((s) => ({ ...s, pages: p }))} /></>
         ) : (
