@@ -223,27 +223,37 @@ export default function ProjectView() {
         <span className="hint">{uploading ? `Envoi de ${uploading} fichier(s)…` : 'Astuce : Ctrl+V ou glisse des fichiers ici'}</span>
       </div>
 
-      {current.length === 0 && <div className="empty"><strong>Dossier vide</strong><p>Ajoute un dossier, une note, une image… ou colle une image avec Ctrl+V.</p></div>}
+      {current.length === 0 && <div className="empty"><span className="tile big"><Icon name="folder" size={26} weight="duotone" /></span><strong>Dossier vide</strong><p>Ajoute un dossier, une note, une image… ou colle une image avec Ctrl+V.</p></div>}
 
       <div className="items">
-        {current.map((i) => (
-          <div key={i.id} className={`item t-${i.type}${i.done ? ' done' : ''}`}>
-            {i.type === 'image' && <img src={i.url} alt={i.title} onClick={() => setModal({ kind: 'view', item: i })} />}
-            <div className="item-body" onClick={() => i.type === 'folder' ? go(i.id) : i.type === 'text' ? setModal({ kind: 'item', type: 'text', item: i }) : undefined}>
-              <div className="item-title">
-                {i.type === 'task' ? (
-                  <input type="checkbox" checked={i.done} onChange={() => save({ ...i, done: !i.done })} onClick={(e) => e.stopPropagation()} />
-                ) : i.type !== 'image' && <Icon name={i.type} />}
-                <span>{i.title || TYPE_LABEL[i.type]}</span>
+        {current.map((i, idx) => (
+          <div key={i.id} className={`item spot reveal t-${i.type}${i.done ? ' done' : ''}`} style={{ '--d': `${Math.min(idx, 10) * 40}ms` }}>
+            <div className="item-core">
+              {i.type === 'image' && (
+                <div className="item-img" onClick={() => setModal({ kind: 'view', item: i })}>
+                  <img src={i.url} alt={i.title} loading="lazy" />
+                </div>
+              )}
+              <div className="item-body" onClick={() => i.type === 'folder' ? go(i.id) : i.type === 'text' ? setModal({ kind: 'item', type: 'text', item: i }) : undefined}>
+                <div className="item-head">
+                  {i.type === 'task' ? (
+                    <input type="checkbox" checked={i.done} onChange={() => save({ ...i, done: !i.done })} onClick={(e) => e.stopPropagation()} aria-label="Tâche terminée" />
+                  ) : (
+                    <span className="tile"><Icon name={i.type} size={18} weight="duotone" /></span>
+                  )}
+                  <div className="item-head-text">
+                    <span className="item-title">{i.title || TYPE_LABEL[i.type]}</span>
+                    <small>{TYPE_LABEL[i.type]} · {new Date(i.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small>
+                  </div>
+                </div>
+                {(i.type === 'text' || i.type === 'task') && i.content && <p className="preview">{i.content}</p>}
+                {i.type === 'link' && <a className="item-link" href={i.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{i.url.replace(/^https?:\/\//, '')}</a>}
+                {i.type === 'file' && <a className="item-link" href={i.url} target="_blank" rel="noreferrer" download onClick={(e) => e.stopPropagation()}>Télécharger le fichier</a>}
               </div>
-              {i.type === 'text' && i.content && <p className="preview">{i.content}</p>}
-              {i.type === 'task' && i.content && <p className="preview">{i.content}</p>}
-              {i.type === 'link' && <a href={i.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{i.url}</a>}
-              {i.type === 'file' && <a href={i.url} target="_blank" rel="noreferrer" download onClick={(e) => e.stopPropagation()}>Télécharger</a>}
-            </div>
-            <div className="item-actions">
-              {i.type !== 'text' && <button className="icon-btn" title="Modifier" onClick={() => setModal({ kind: 'item', type: i.type, item: i })}><Icon name="edit" size={16} /></button>}
-              <button className="icon-btn" title="Supprimer" onClick={() => remove(i)}><Icon name="trash" size={16} /></button>
+              <div className="item-actions">
+                {i.type !== 'text' && <button className="icon-btn" title="Modifier" onClick={() => setModal({ kind: 'item', type: i.type, item: i })}><Icon name="edit" size={16} /></button>}
+                <button className="icon-btn" title="Supprimer" onClick={() => remove(i)}><Icon name="trash" size={16} /></button>
+              </div>
             </div>
           </div>
         ))}

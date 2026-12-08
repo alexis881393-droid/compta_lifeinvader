@@ -42,19 +42,25 @@ export default function Projects() {
       {err && <p className="msg">{err}</p>}
       {list && list.length === 0 && (
         <div className="empty">
+          <span className="tile big"><Icon name="folder" size={26} weight="duotone" /></span>
           <strong>Aucun projet pour l'instant</strong>
           <p>{isBoss ? 'Clique sur « Nouveau projet » pour commencer.' : "Le patron ne t'a pas encore ajouté à un projet."}</p>
         </div>
       )}
       <div className="project-grid">
-        {list?.map((p) => (
-          <article key={p.id} className="project-card" tabIndex={0} onClick={() => nav(`/projets/${p.id}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/projets/${p.id}`)}>
-            <div className="cover" style={p.cover_url ? { backgroundImage: `url(${p.cover_url})` } : undefined}>
-              {!p.cover_url && <span className="initial">{p.title.charAt(0)}</span>}
-            </div>
-            <div className="over">
-              <strong>{p.title}</strong>
-              <span>{p.items_count} élément(s) · {p.members_count} membre(s)</span>
+        {list?.map((p, idx) => (
+          <article key={p.id} className="project-card spot tilt reveal" style={{ '--d': `${Math.min(idx, 8) * 60}ms` }} tabIndex={0} onClick={() => nav(`/projets/${p.id}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/projets/${p.id}`)}>
+            <div className="pc-core">
+              <div className="cover" style={p.cover_url ? { backgroundImage: `url(${p.cover_url})` } : undefined}>
+                {!p.cover_url && <span className="initial">{p.title.charAt(0)}</span>}
+              </div>
+              <div className="pc-meta">
+                <div className="pc-text">
+                  <strong>{p.title}</strong>
+                  <span><Icon name="folder" size={14} /> {p.items_count} élément(s) <Icon name="users" size={14} /> {p.members_count}</span>
+                </div>
+                <span className="pc-go"><Icon name="go" size={18} weight="bold" /></span>
+              </div>
             </div>
           </article>
         ))}
