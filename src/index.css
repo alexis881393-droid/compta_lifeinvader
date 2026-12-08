@@ -1030,3 +1030,8 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .infl-tile-txt strong { font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .infl-tile-txt small { color: #ffb3b6; font-size: 12px; }
 @media (max-width: 820px) { .infl-tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .featured { display: flex; } }
+
+/* liseuse : ombre douce tout autour (plus de bande noire sous les pages) */
+.face { box-shadow: none; }
+.sheet:first-child .face.front { box-shadow: none; }
+.book { filter: drop-shadow(0 0 22px #00000080); }
