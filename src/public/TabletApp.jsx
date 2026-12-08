@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   House, Newspaper, BookOpenText, BookmarkSimple, UserCircle, SignOut, MagnifyingGlass, ArrowsClockwise,
-  ArrowLeft, ArrowRight, CaretLeft, CaretRight, TextAa, Clock, CalendarCheck, Receipt, LockKey, Check, X, Sparkle,
+  ArrowLeft, CaretLeft, CaretRight, TextAa, Clock, CalendarCheck, Receipt, LockKey, Check, X, Sparkle,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/perms'
@@ -64,43 +64,32 @@ function FavBtn({ p, onFav }) {
   )
 }
 
-function ArticleCard({ p, isNew, onOpen, onFav, big }) {
+// Carte unique du fil : vignette carree a gauche, titre et presentation a droite. Meme taille pour tout.
+function Card({ p, isNew, onOpen, onFav }) {
+  const mag = p.kind === 'magazine'
+  const thumb = p.cover_url || (mag ? p.preview?.[0] : null)
   return (
-    <article className={`a-card${big ? ' big' : ''}`} onClick={() => onOpen(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(p)}>
-      <div className="a-img" style={p.cover_url ? { backgroundImage: `url(${p.cover_url})` } : undefined}>
+    <article className={`pcard${mag ? ' is-mag' : ''}`} onClick={() => onOpen(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(p)}>
+      <div className="pcard-thumb" style={thumb ? { backgroundImage: `url(${thumb})` } : undefined}>
+        {!thumb && <span className="pcard-ph">{mag ? <BookOpenText size={34} weight="duotone" /> : <Newspaper size={34} weight="duotone" />}</span>}
+        {mag && <span className="m-spine" />}
         {isNew && <span className="new-dot">Nouveau</span>}
-        <FavBtn p={p} onFav={onFav} />
       </div>
-      <div className="a-body">
-        <span className="kind-pill art"><Newspaper size={13} weight="bold" /> Article</span>
+      <div className="pcard-body">
+        <div className="pcard-top">
+          <span className={`kind-pill ${mag ? 'mag' : 'art'}`}>{mag ? <><BookOpenText size={13} weight="bold" /> Magazine</> : <><Newspaper size={13} weight="bold" /> Article</>}</span>
+          <FavBtn p={p} onFav={onFav} />
+        </div>
         <h3>{p.title}</h3>
         {p.summary && <p>{p.summary}</p>}
-        <div className="a-meta"><span>{p.author ?? 'La rédaction'}</span><span><Clock size={14} /> {minutes(p.words)} min</span><span>{fmtDate(p.published_at)}</span></div>
+        <div className="a-meta">
+          {mag ? <span>{p.page_count} pages</span> : <><span>{p.author ?? 'La rédaction'}</span><span><Clock size={14} /> {minutes(p.words)} min</span></>}
+          <span>{fmtDate(p.published_at)}</span>
+        </div>
       </div>
     </article>
   )
 }
-
-function MagCard({ p, isNew, onOpen, onFav, wide }) {
-  return (
-    <article className={`m-card${wide ? ' wide' : ''}`} onClick={() => onOpen(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(p)}>
-      <div className="m-cover" style={p.cover_url ? { backgroundImage: `url(${p.cover_url})` } : undefined}>
-        {!p.cover_url && <span className="m-cover-t">{p.title}</span>}
-        <span className="m-spine" />
-        {isNew && <span className="new-dot">Nouveau</span>}
-      </div>
-      <div className="m-body">
-        <div className="m-top"><span className="kind-pill mag"><BookOpenText size={13} weight="bold" /> Magazine</span><FavBtn p={p} onFav={onFav} /></div>
-        <h3>{p.title}</h3>
-        {wide && p.summary && <p>{p.summary}</p>}
-        {wide && p.preview?.length > 0 && <div className="mag-strip">{p.preview.map((u, i) => <span key={i} style={{ backgroundImage: `url(${u})` }} />)}</div>}
-        <div className="a-meta"><span>{p.page_count} pages</span><span>{fmtDate(p.published_at)}</span></div>
-      </div>
-    </article>
-  )
-}
-
-const Card = (props) => (props.p.kind === 'magazine' ? <MagCard {...props} wide={props.wide} /> : <ArticleCard {...props} />)
 
 function Empty({ icon: Ico, title, text }) {
   return (
@@ -153,60 +142,122 @@ function ArticleReader({ pub, onClose, onFav }) {
   )
 }
 
-function useWide() {
-  const q = '(min-width: 1000px)'
-  const [wide, setWide] = useState(() => window.matchMedia(q).matches)
+// Taille du livre ouvert (deux pages 3:4 cote a cote) pour tenir dans la zone disponible
+function useBookSize(ref) {
+  const [size, setSize] = useState({ w: 0, h: 0 })
   useEffect(() => {
-    const m = window.matchMedia(q)
-    const h = () => setWide(m.matches)
-    m.addEventListener('change', h)
-    return () => m.removeEventListener('change', h)
-  }, [])
-  return wide
+    const el = ref.current
+    if (!el) return
+    const fit = () => {
+      const r = el.getBoundingClientRect()
+      const h = Math.min(r.height, (r.width / 2) * (4 / 3))
+      setSize({ w: Math.floor(h * 0.75), h: Math.floor(h) })
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ref])
+  return size
 }
 
+// Liseuse facon vrai magazine : couverture fermee, puis feuilles qui tournent en 3D
 function MagazineReader({ pub, onClose, onFav }) {
-  const pages = useMemo(() => pub.pages ?? [], [pub])
-  const wide = useWide()
-  const spreads = useMemo(() => {
-    if (!wide) return pages.map((_, i) => [i])
-    const s = [[0]]
-    for (let i = 1; i < pages.length; i += 2) s.push(i + 1 < pages.length ? [i, i + 1] : [i])
+  const pages = useMemo(() => {
+    const inner = pub.pages ?? []
+    if (pub.cover_url) return [pub.cover_url, ...inner]
+    return inner
+  }, [pub])
+  // feuille k : recto = page 2k, verso = page 2k+1
+  const sheets = useMemo(() => {
+    const s = []
+    for (let i = 0; i < pages.length; i += 2) s.push([pages[i], pages[i + 1] ?? null])
     return s
-  }, [pages, wide])
-  const [i, setI] = useState(0)
-  const cur = Math.min(i, Math.max(0, spreads.length - 1))
-  const go = useCallback((d) => setI((n) => Math.min(spreads.length - 1, Math.max(0, n + d))), [spreads.length])
+  }, [pages])
+  const n = sheets.length
+  const [leaf, setLeaf] = useState(0) // nombre de feuilles tournees
+  const [turning, setTurning] = useState(null)
+  const area = useRef(null)
+  const { w, h } = useBookSize(area)
+  const timer = useRef(0)
+
+  const go = useCallback((d) => {
+    const next = Math.min(n, Math.max(0, leaf + d))
+    if (next === leaf) return
+    setTurning(d > 0 ? leaf : next)
+    setLeaf(next)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setTurning(null), 900)
+  }, [leaf, n])
+  useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
-    const h = (e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', h)
-    return () => document.removeEventListener('keydown', h)
+    const k = (e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', k)
+    return () => document.removeEventListener('keydown', k)
   }, [go, onClose])
-  const spread = spreads[cur] ?? []
+
+  // glisser du doigt sur la tablette
+  const start = useRef(null)
+  const onDown = (e) => { start.current = e.clientX }
+  const onUp = (e) => {
+    if (start.current == null) return
+    const dx = e.clientX - start.current
+    start.current = null
+    if (Math.abs(dx) > 40) return go(dx < 0 ? 1 : -1)
+    const r = e.currentTarget.getBoundingClientRect()
+    go(e.clientX > r.left + r.width / 2 ? 1 : -1)
+  }
+
+  // ferme : couverture centree ; fin : 4e de couverture centree
+  const shift = leaf === 0 ? -w / 2 : leaf === n ? w / 2 : 0
+  const label = leaf === 0 ? 'Couverture' : leaf === n ? 'Fin du numéro' : `Pages ${2 * leaf}-${2 * leaf + 1} / ${pages.length}`
+
   return (
     <div className="reader-sheet mag-sheet" role="dialog" aria-label={pub.title}>
       <div className="reader-top">
         <button className="r-btn" onClick={onClose}><ArrowLeft size={20} /> Fermer</button>
         <div className="mag-title"><span className="kind-pill mag"><BookOpenText size={13} weight="bold" /> Magazine</span><strong>{pub.title}</strong></div>
         <div className="reader-tools">
-          <span className="mag-count">{pages.length ? (spread.length === 2 ? `${spread[0] + 1}-${spread[1] + 1}` : spread[0] + 1) : 0} / {pages.length}</span>
+          <span className="mag-count">{label}</span>
           <FavBtn p={pub} onFav={onFav} />
         </div>
       </div>
       {!pages.length ? <Empty icon={BookOpenText} title="Pas encore de pages" text="Ce numéro est en cours de montage." /> : (
         <>
-          <div className="mag-stage">
-            <button className="mag-nav" onClick={() => go(-1)} disabled={cur === 0} aria-label="Page précédente"><CaretLeft size={28} /></button>
-            <div key={cur} className={`mag-spread${spread.length === 2 ? ' two' : ''}`}>
-              {spread.map((k) => <img key={k} src={pages[k]} alt={`Page ${k + 1}`} />)}
+          <div className="book-stage">
+            <button className="mag-nav" onClick={() => go(-1)} disabled={leaf === 0} aria-label="Page précédente"><CaretLeft size={28} /></button>
+            <div className="book-area" ref={area}>
+              {w > 0 && (
+                <div className="book" style={{ width: w * 2, height: h, transform: `translateX(${shift}px)` }}
+                  onPointerDown={onDown} onPointerUp={onUp}>
+                  {sheets.map(([front, back], k) => {
+                    const flipped = k < leaf
+                    const z = turning === k ? n + 5 : flipped ? k + 1 : n - k
+                    return (
+                      <div key={k} className={`sheet${flipped ? ' flipped' : ''}`} style={{ zIndex: z }}>
+                        <div className="face front">
+                          <img src={front} alt={k === 0 ? 'Couverture' : `Page ${2 * k + 1}`} draggable={false} />
+                          <span className="shade" />
+                        </div>
+                        <div className="face back">
+                          {back ? <img src={back} alt={`Page ${2 * k + 2}`} draggable={false} /> : <div className="back-cover"><span className="li-flat small"><b>Life</b>invader</span></div>}
+                          <span className="shade" />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
-            <button className="mag-nav" onClick={() => go(1)} disabled={cur === spreads.length - 1} aria-label="Page suivante"><CaretRight size={28} /></button>
+            <button className="mag-nav" onClick={() => go(1)} disabled={leaf === n} aria-label="Page suivante"><CaretRight size={28} /></button>
           </div>
           <div className="mag-thumbs">
-            {pages.map((u, k) => (
-              <button key={k} className={spread.includes(k) ? 'on' : ''} onClick={() => setI(spreads.findIndex((s) => s.includes(k)))} aria-label={`Page ${k + 1}`}><img src={u} alt="" loading="lazy" /></button>
-            ))}
+            {pages.map((u, i) => {
+              const target = i === 0 ? 0 : Math.min(n, Math.floor((i + 1) / 2))
+              return <button key={i} className={target === leaf ? 'on' : ''} onClick={() => go(target - leaf)} aria-label={`Page ${i + 1}`}><img src={u} alt="" loading="lazy" /></button>
+            })}
           </div>
+          {leaf === 0 && <p className="book-hint">Touche la couverture pour ouvrir le magazine</p>}
         </>
       )}
     </div>
@@ -258,28 +309,11 @@ const FILTERS = [
   { key: 'magazine', label: 'Magazines', icon: BookOpenText },
 ]
 
-function Hero({ p, onOpen, onFav }) {
-  return (
-    <article className="hero-card" onClick={() => onOpen(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(p)}
-      style={p.cover_url ? { backgroundImage: `linear-gradient(0deg, #0e0e10 4%, #0e0e10b0 38%, #0e0e1010 75%), url(${p.cover_url})` } : undefined}>
-      <div className="hero-top"><span className="hero-badge">À la une</span><FavBtn p={p} onFav={onFav} /></div>
-      <div className="hero-txt">
-        <span className={`kind-pill ${p.kind === 'magazine' ? 'mag' : 'art'}`}>{p.kind === 'magazine' ? <><BookOpenText size={13} weight="bold" /> Magazine</> : <><Newspaper size={13} weight="bold" /> Article</>}</span>
-        <h2>{p.title}</h2>
-        {p.summary && <p>{p.summary}</p>}
-        <span className="hero-cta">{p.kind === 'magazine' ? 'Feuilleter le numéro' : "Lire l'article"} <ArrowRight size={16} weight="bold" /></span>
-      </div>
-    </article>
-  )
-}
-
 function Feed({ feed, q, saved, isNew, onOpen, onFav }) {
   const [filter, setFilter] = useState('all')
   const items = feed && feed.filter((p) =>
     (!saved || p.fav) && (filter === 'all' || p.kind === filter) &&
     (!q || `${p.title} ${p.summary} ${p.author ?? ''}`.toLowerCase().includes(q.toLowerCase())))
-  const showHero = !saved && !q && filter === 'all'
-  const [hero, ...rest] = showHero ? items ?? [] : [null, ...(items ?? [])]
   return (
     <div className="feed-col">
       <div className="chips">
@@ -290,16 +324,14 @@ function Feed({ feed, q, saved, isNew, onOpen, onFav }) {
           </button>
         ))}
       </div>
-      {!feed && <div className="hero-card skeleton" />}
+      {!feed && <div className="feed-list">{[0, 1, 2, 3].map((i) => <div key={i} className="pcard skeleton" />)}</div>}
       {items && !items.length && (q
         ? <Empty icon={MagnifyingGlass} title="Aucun résultat" text={`Rien ne correspond à « ${q} ».`} />
         : saved
           ? <Empty icon={BookmarkSimple} title="Aucun favori" text="Touche le marque-page sur un article ou un magazine pour le retrouver ici." />
           : <Empty icon={Sparkle} title="Rien de publié pour l'instant" text="La rédaction prépare les prochains sujets. Tu seras le premier à les lire ici." />)}
-      {hero && <Hero p={hero} onOpen={onOpen} onFav={onFav} />}
-      {showHero && rest.length > 0 && <h2 className="sec-title">Dernières publications</h2>}
       <div className="feed-list">
-        {rest.map((p) => <Card key={p.id} p={p} isNew={isNew(p)} onOpen={onOpen} onFav={onFav} wide />)}
+        {items?.map((p) => <Card key={p.id} p={p} isNew={isNew(p)} onOpen={onOpen} onFav={onFav} />)}
       </div>
     </div>
   )

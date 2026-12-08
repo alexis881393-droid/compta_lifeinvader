@@ -186,7 +186,7 @@ function PagesEditor({ pages, onChange }) {
           <input type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = '' }} />
         </label>
       </div>
-      <p className="hint-line">Chaque image est une page du magazine, dans l'ordre affiché. Glisse plusieurs images d'un coup.</p>
+      <p className="hint-line">La couverture ci-dessus est la première page. Ensuite chaque image est une page, affichées deux par deux comme un vrai magazine. Sélectionne ou glisse plusieurs images d'un coup, et utilise les flèches pour changer l'ordre.</p>
     </div>
   )
 }
@@ -223,7 +223,7 @@ function Editor({ pub, token, onClose, onDone }) {
       <div className="form">
         <label>Titre<input value={f.title} onChange={set('title')} placeholder={isMag ? 'Ex : Lifeinvader Mag, édition de décembre' : 'Ex : Le maire répond à nos questions'} autoFocus /></label>
         <label>Chapeau (court résumé affiché sur la tablette)<textarea rows={2} value={f.summary} onChange={set('summary')} /></label>
-        <label>Image de couverture</label>
+        <label>{isMag ? 'Couverture du magazine (première page)' : 'Image de couverture'}</label>
         <ImageDrop value={f.cover} onChange={(v) => setF((s) => ({ ...s, cover: v }))} />
         {isMag ? (
           <><label>Pages du magazine</label><PagesEditor pages={f.pages} onChange={(p) => setF((s) => ({ ...s, pages: p }))} /></>
