@@ -689,7 +689,7 @@ const TABS = [
 export default function TabletApp({ token, user, onUser, onLogout, onExpired }) {
   const [tab, setTab] = useState('news')
   const [ann, setAnn] = useState(null)
-  const [ltv, setLtv] = useState([])
+  const [ltv, setLtv] = useState(null)
   const [video, setVideo] = useState(null)
   const [uni, setUni] = useState(null)
   const [feed, setFeed] = useState(null)
@@ -706,20 +706,50 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
     setTimeout(() => setMsg((m) => (m && Date.now() - m.id > 2400 ? null : m)), 2600)
   }, [])
 
-  const load = useCallback(async () => {
-    setSpin(true)
+  // silent : actualisation automatique en fond (pas d'animation, on ne change que ce qui a bouge)
+  const load = useCallback(async (silent) => {
+    if (!silent) setSpin(true)
+    const keep = (set, next) => set((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
     const [f, s] = await Promise.all([
       supabase.rpc('pub_feed', { p_token: token }),
       supabase.rpc('pub_sidebar', { p_token: token }),
     ])
-    supabase.rpc('pub_announcements', { p_token: token }).then(({ data }) => setAnn(data ?? []))
-    supabase.rpc('pub_ltv', { p_token: token }).then(({ data }) => setLtv(data ?? []))
+    supabase.rpc('pub_announcements', { p_token: token }).then(({ data, error }) => { if (!error || !silent) keep(setAnn, data ?? []) })
+    supabase.rpc('pub_ltv', { p_token: token }).then(({ data, error }) => { if (!error || !silent) keep(setLtv, (data ?? []).filter((v) => v.episodes?.length)) })
     setSpin(false)
-    if (f.error) return onExpired()
-    setFeed((f.data ?? []).filter((p) => p.kind === 'magazine'))
-    setSide(s.data ?? { ads: [], influencers: [] })
+    if (f.error) {
+      if (!silent || /session|abonnement/.test(f.error.message)) onExpired()
+      return
+    }
+    keep(setFeed, (f.data ?? []).filter((p) => p.kind === 'magazine'))
+    if (!s.error) keep(setSide, s.data ?? { ads: [], influencers: [] })
   }, [token, onExpired])
   useEffect(() => { load() }, [load])
+
+  // Actualisation automatique : toutes les 20 s, et des qu'on revient sur l'onglet
+  useEffect(() => {
+    const tick = () => { if (document.visibilityState === 'visible') load(true) }
+    const id = setInterval(tick, 20000)
+    document.addEventListener('visibilitychange', tick)
+    window.addEventListener('focus', tick)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); window.removeEventListener('focus', tick) }
+  }, [load])
+
+  // Nouvelle version du site en ligne : rechargement automatique quand rien n'est ouvert
+  useEffect(() => {
+    const mine = document.querySelector('script[type="module"][src*="/assets/"]')?.getAttribute('src')
+    if (!mine) return
+    const check = async () => {
+      try {
+        const html = await (await fetch('/', { cache: 'no-store' })).text()
+        const live = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
+        const busy = document.querySelector('.ltv-player, .reader-sheet, .overlay, .modal, input:focus, textarea:focus')
+        if (live && live !== mine && !busy) window.location.reload()
+      } catch { /* hors ligne : on reessaie plus tard */ }
+    }
+    const id = setInterval(check, 60000)
+    return () => clearInterval(id)
+  }, [])
 
   const isNew = useCallback((p) => !readIds.has(p.id) && Date.now() - new Date(p.published_at).getTime() < 7 * 86400000, [readIds])
 
@@ -805,7 +835,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
             </div>
           )}
           <div className="app-actions">
-            <button className={`r-btn icon${spin ? ' spin' : ''}`} onClick={load} aria-label="Actualiser"><ArrowsClockwise size={20} /></button>
+            <button className={`r-btn icon${spin ? ' spin' : ''}`} onClick={() => load()} aria-label="Actualiser"><ArrowsClockwise size={20} /></button>
             <button className="me-btn" onClick={() => setTab('profile')} aria-label="Mon profil">
               <Avatar user={user} size={42} />
               <span><strong>{user.display_name || user.username}</strong><small>Abonné</small></span>
@@ -816,7 +846,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
         <main className="app-body">
           {tab === 'news' && <Home side={side} onPickInfl={setInfl}><News items={news} q={q} onAction={newsAction} /></Home>}
           {tab === 'home' && <Home side={side} onPickInfl={setInfl}><Magazines feed={feed} q={q} setQ={setQ} uni={uni} setUni={setUni} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></Home>}
-          {tab === 'ltv' && <LtvPlus token={token} />}
+          {tab === 'ltv' && <LtvPlus list={ltv} />}
           {tab === 'saved' && <div className="saved-wrap"><Feed saved feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></div>}
           {tab === 'profile' && <Profile token={token} user={user} onUser={onUser} toast={toast} />}
         </main>

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Play, CaretDown, CaretLeft, CaretRight, SpeakerHigh, SpeakerSlash, X, FilmSlate, SkipBack, SkipForward, Broadcast, Check } from '@phosphor-icons/react'
-import { supabase } from '../lib/supabase'
 import { LTV_CATS, ltvCat, ytEmbed, ytThumb, ytCommand } from '../lib/ltv'
 
 const cover = (s, hq) => s.cover_url || ytThumb(s.episodes?.[0]?.youtube, hq)
@@ -226,14 +225,9 @@ export function Player({ s, index, onIndex, onClose }) {
   )
 }
 
-export default function LtvPlus({ token }) {
-  const [list, setList] = useState(null)
-  const [err, setErr] = useState(false)
+export default function LtvPlus({ list }) {
   const [pop, setPop] = useState(null)
   const [play, setPlay] = useState(null)
-  useEffect(() => {
-    supabase.rpc('pub_ltv', { p_token: token }).then(({ data, error }) => { setErr(!!error); setList(error ? [] : (data ?? []).filter((s) => s.episodes?.length)) })
-  }, [token])
   // l'apercu se ferme quand on fait defiler
   useEffect(() => {
     if (!pop) return
@@ -253,7 +247,7 @@ export default function LtvPlus({ token }) {
         <div className="app-empty">
           <span className="app-empty-ico"><FilmSlate size={34} weight="duotone" /></span>
           <strong>LTV+ arrive bientôt</strong>
-          <p>{err ? 'La plateforme vidéo est en préparation.' : 'Les premières séries arrivent très vite.'}</p>
+          <p>Les premières séries arrivent très vite.</p>
         </div>
       </div>
     )
