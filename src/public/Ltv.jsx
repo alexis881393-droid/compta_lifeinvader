@@ -76,7 +76,7 @@ function Hero({ s, onPlay }) {
         {s.description && <p>{s.description}</p>}
         <div className="ltv-hero-actions">
           <button className="ltv-btn play" onClick={() => onPlay(s, 0)}><Play size={22} weight="fill" /> Lecture</button>
-          {s.episodes.length > 1 && <Episodes s={s} onPick={(i) => onPlay(s, i)} />}
+          {s.episodes.length > 1 && <Episodes s={s} up onPick={(i) => onPlay(s, i)} />}
           <span className="ltv-hero-meta">{epCount(s)}</span>
         </div>
       </div>

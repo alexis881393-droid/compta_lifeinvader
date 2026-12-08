@@ -1364,3 +1364,6 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .ltv-admin-txt { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; }
 .ltv-admin-txt small { color: var(--mute); }
 .ltv-rows { margin-top: 26px; }
+/* Survol de la vedette : la video prend tout l'ecran visible */
+.ltv-hero:hover, .ltv-hero:focus-within { height: calc(100dvh - 86px); }
+.ltv-hero .ltv-eps-list { max-height: min(340px, 42cqh); }
