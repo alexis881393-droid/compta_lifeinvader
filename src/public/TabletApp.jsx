@@ -77,7 +77,7 @@ function Reactions({ p, onReact, down, label }) {
   const counts = p.reactions || {}
   const shown = EMOJIS.filter(([k]) => counts[k] > 0)
   useEffect(() => {
-    const card = box.current?.closest('.pcard')
+    const card = box.current?.closest('.pcard, .poster')
     card?.classList.toggle('pop-open', open)
     if (!open) return
     const out = (e) => { if (!box.current?.contains(e.target)) setOpen(false) }
@@ -110,29 +110,24 @@ function Reactions({ p, onReact, down, label }) {
 }
 
 // Carte unique du fil : vignette carree a gauche, titre et presentation a droite. Meme taille pour tout.
+// Carte magazine : la couverture en grand, titre et description montent par le bas au survol
 function Card({ p, isNew, onOpen, onFav, onReact }) {
   const thumb = p.cover_url || p.preview?.[0]
+  const u = universeOf(p.universe)
   return (
-    <article className="pcard is-mag" onClick={() => onOpen(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(p)}>
-      <div className="pcard-thumb" style={thumb ? { backgroundImage: `url(${thumb})` } : undefined}>
-        {!thumb && <span className="pcard-ph"><BookOpenText size={34} weight="duotone" /></span>}
-        <span className="m-spine" />
+    <article className="poster" style={u ? { '--c': u.color } : undefined} onClick={() => onOpen(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(p)}>
+      <div className="poster-cover">
+        {thumb ? <img src={thumb} alt={p.title} loading="lazy" draggable={false} /> : <span className="pcard-ph"><BookOpenText size={40} weight="duotone" /></span>}
+        <span className="poster-spine" />
+        <span className="poster-shine" />
         {isNew && <span className="new-dot">Nouveau</span>}
+        <FavBtn p={p} onFav={onFav} />
       </div>
-      <div className="pcard-body">
-        <div className="pcard-top">
-          <span className="row" style={{ gap: 6 }}><span className="kind-pill mag"><BookOpenText size={13} weight="bold" /> Magazine</span>{universeOf(p.universe) && <span className="cat-chip small" style={{ '--c': universeOf(p.universe).color }}>{universeOf(p.universe).label}</span>}</span>
-          <FavBtn p={p} onFav={onFav} />
-        </div>
+      <div className="poster-info">
+        <div className="poster-meta">{u && <span className="poster-uni">{u.label}</span>}<span>{p.page_count} pages · {fmtDate(p.published_at)}</span></div>
         <h3>{p.title}</h3>
         {p.summary && <p>{p.summary}</p>}
-        <div className="pcard-foot">
-          <div className="a-meta">
-            <span>{p.page_count} pages</span>
-            <span>{fmtDate(p.published_at)}</span>
-          </div>
-          <Reactions p={p} onReact={onReact} />
-        </div>
+        <Reactions p={p} onReact={onReact} />
       </div>
     </article>
   )
@@ -417,13 +412,13 @@ function Feed({ feed, q, saved, isNew, onOpen, onFav, onReact }) {
     (!q || `${p.title} ${p.summary} ${universeOf(p.universe)?.label ?? ''}`.toLowerCase().includes(q.toLowerCase()))), [feed, saved, q])
   return (
     <div className="feed-col">
-      {!feed && <div className="feed-list">{[0, 1, 2, 3].map((i) => <div key={i} className="pcard skeleton" />)}</div>}
+      {!feed && <div className="poster-list">{[0, 1, 2, 3].map((i) => <div key={i} className="poster-sk skeleton" />)}</div>}
       {items && !items.length && (q
         ? <Empty icon={MagnifyingGlass} title="Aucun résultat" text={`Rien ne correspond à « ${q} ».`} />
         : saved
           ? <Empty icon={BookmarkSimple} title="Aucun favori" text="Touche le marque-page sur un magazine pour le retrouver ici." />
           : <Empty icon={Sparkle} title="Aucun magazine pour l'instant" text="La rédaction prépare le prochain numéro. Tu seras le premier à le lire ici." />)}
-      <div className="feed-list">
+      <div className="poster-list">
         {items?.map((p) => <Card key={p.id} p={p} isNew={isNew(p)} onOpen={onOpen} onFav={onFav} onReact={onReact} />)}
       </div>
     </div>
