@@ -1141,3 +1141,5 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .nav-png { width: 44px; }
 .rail-btn.brand img { width: 60px; }
 @media (max-width: 820px) { .nav-png { width: 34px; } .rail-btn.brand img { width: 44px; } }
+.nav-png { width: 50px; }
+@media (max-width: 820px) { .nav-png { width: 38px; } }
