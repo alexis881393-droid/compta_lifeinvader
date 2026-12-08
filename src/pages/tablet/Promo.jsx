@@ -35,7 +35,7 @@ function InfluencerForm({ item, token, onClose, onDone }) {
     <Modal title={item.id ? 'Modifier l’influenceur' : 'Nouvel influenceur'} onClose={onClose}>
       <form className="form" onSubmit={save}>
         <label>Photo de profil</label>
-        <ImageDrop value={f.avatar} onChange={(v) => setF((s) => ({ ...s, avatar: v }))} crop={{ aspect: 1, round: true, title: 'Photo de profil' }} />
+        <ImageDrop value={f.avatar} onChange={(v) => setF((s) => ({ ...s, avatar: v }))} crop={{ aspect: 3 / 4, title: 'Photo de l’influenceur (portrait 3:4)' }} />
         <label>Nom<input value={f.name} onChange={set('name')} placeholder="Ex : Poppy Mitchell" required autoFocus /></label>
         <label>Pseudo Lifeinvader<input value={f.handle} onChange={set('handle')} placeholder="Ex : poppy_mitchell" /></label>
         <label>Stalkers (abonnés)<input type="number" min="0" value={f.followers} onChange={set('followers')} /></label>

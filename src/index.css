@@ -1014,3 +1014,19 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .home { grid-template-columns: minmax(270px, 340px) minmax(0, 1fr) minmax(260px, 330px); }
 @media (max-width: 1200px) { .home { grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); } }
 @media (max-width: 820px) { .home { grid-template-columns: 1fr; } }
+
+/* pages du magazine : outils toujours visibles */
+.page-tools { opacity: 1; }
+
+/* influenceurs en vedette : grandes tuiles photo */
+.infl-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.infl-tile { position: relative; aspect-ratio: 3 / 4; padding: 0; border-radius: 18px; overflow: hidden; border: 1px solid #ffffff12; background: var(--ink-3); cursor: pointer; text-align: left; font: inherit; color: #fff; transition: transform 0.3s var(--ease), border-color 0.3s var(--ease), box-shadow 0.3s var(--ease); }
+.infl-tile.skeleton { cursor: default; }
+.infl-tile:hover { transform: translateY(-3px); border-color: var(--red); box-shadow: 0 20px 40px -24px #e3121a; }
+.infl-tile:active { transform: scale(0.97); }
+.infl-photo { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(160px 160px at 50% 30%, #e3121a66, transparent), var(--ink-3); background-size: cover; background-position: center; background-repeat: no-repeat; font: 700 48px var(--font); color: #ffffffcc; transition: transform 0.5s var(--ease); }
+.infl-tile:hover .infl-photo { transform: scale(1.05); }
+.infl-tile-txt { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 1px; padding: 28px 12px 10px; background: linear-gradient(0deg, #0e0e10f2 10%, #0e0e1000); }
+.infl-tile-txt strong { font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.infl-tile-txt small { color: #ffb3b6; font-size: 12px; }
+@media (max-width: 820px) { .infl-tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .featured { display: flex; } }

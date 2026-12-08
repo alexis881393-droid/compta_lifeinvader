@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   House, Newspaper, BookOpenText, BookmarkSimple, UserCircle, SignOut, MagnifyingGlass, ArrowsClockwise,
-  ArrowLeft, MagnifyingGlassPlus, MagnifyingGlassMinus, CaretRight, TextAa, Clock, CalendarCheck, Receipt, LockKey, Check, X, Sparkle, Smiley,
+  ArrowLeft, MagnifyingGlassPlus, MagnifyingGlassMinus, TextAa, Clock, CalendarCheck, Receipt, LockKey, Check, X, Sparkle, Smiley,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/perms'
@@ -413,18 +413,21 @@ function Featured({ list, onPick }) {
   return (
     <section className="featured">
       <h2 className="sponsor-title">Influenceurs en vedette</h2>
-      {list === null && [0, 1, 2, 3].map((i) => <div key={i} className="infl-row skeleton" style={{ height: 64 }} />)}
+      {list === null && <div className="infl-tiles">{[0, 1, 2, 3].map((i) => <div key={i} className="infl-tile skeleton" />)}</div>}
       {list?.length === 0 && <p className="col-empty">Aucun influenceur en vedette pour le moment.</p>}
-      {list?.map((i) => (
-        <button key={i.id} className="infl-row" onClick={() => onPick(i)}>
-          <span className="story-ring"><span className="story-av sm" style={i.avatar_url ? { backgroundImage: `url(${i.avatar_url})` } : undefined}>{!i.avatar_url && i.name.charAt(0)}</span></span>
-          <span className="infl-row-txt">
-            <strong>{i.name}</strong>
-            <small>{i.handle ? `@${i.handle} · ` : ''}{nf(i.followers)} stalkers</small>
-          </span>
-          <CaretRight size={16} className="infl-row-go" />
-        </button>
-      ))}
+      {list?.length > 0 && (
+        <div className="infl-tiles">
+          {list.map((i) => (
+            <button key={i.id} className="infl-tile" onClick={() => onPick(i)} title={i.bio || i.name}>
+              <span className="infl-photo" style={i.avatar_url ? { backgroundImage: `url(${i.avatar_url})` } : undefined}>{!i.avatar_url && i.name.charAt(0)}</span>
+              <span className="infl-tile-txt">
+                <strong>{i.name}</strong>
+                <small>{nf(i.followers)} stalkers</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   )
 }
