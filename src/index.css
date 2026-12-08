@@ -935,3 +935,4 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
   .book-stage .mag-nav { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sheet, .book { transition: none; } }
+.feed-list { grid-template-columns: minmax(0, 1fr); }
