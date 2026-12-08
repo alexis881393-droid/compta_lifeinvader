@@ -381,7 +381,7 @@ function Featured({ list, onPick }) {
               <span className="infl-photo" style={i.avatar_url ? { backgroundImage: `url(${i.avatar_url})` } : undefined}>{!i.avatar_url && i.name.charAt(0)}</span>
               <span className="infl-tile-txt">
                 <strong>{i.name}</strong>
-                <small>{nf(i.followers)} stalkers</small>
+                <small>{nf(i.followers)} abonnés</small>
               </span>
             </button>
           ))}
@@ -402,7 +402,7 @@ function Sponsored({ ads }) {
           <strong className="spx-brand">{a.brand}</strong>
           {a.image_url && <img src={a.image_url} alt={`Publicité ${a.brand}`} loading="lazy" />}
           {a.caption && <p>{a.caption}</p>}
-          {a.stalkers > 0 && <small>{nf(a.stalkers)} personnes stalkent {a.brand}</small>}
+          {a.stalkers > 0 && <small>{nf(a.stalkers)} abonnés à {a.brand}</small>}
         </div>
       ))}
     </section>
@@ -813,7 +813,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
             <span className="story-ring big"><span className="story-av" style={infl.avatar_url ? { backgroundImage: `url(${infl.avatar_url})` } : undefined}>{!infl.avatar_url && infl.name.charAt(0)}</span></span>
             <h2>{infl.name}</h2>
             {infl.handle && <small>@{infl.handle}</small>}
-            <p className="infl-count"><b>{nf(infl.followers)}</b> stalkers</p>
+            <p className="infl-count"><b>{nf(infl.followers)}</b> abonnés</p>
             {infl.bio && <p>{infl.bio}</p>}
           </div>
         </Modal>

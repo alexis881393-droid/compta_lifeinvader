@@ -38,7 +38,7 @@ function InfluencerForm({ item, token, onClose, onDone }) {
         <ImageDrop value={f.avatar} onChange={(v) => setF((s) => ({ ...s, avatar: v }))} crop={{ aspect: 3 / 4, title: 'Photo de l’influenceur (portrait 3:4)' }} />
         <label>Nom<input value={f.name} onChange={set('name')} placeholder="Ex : Poppy Mitchell" required autoFocus /></label>
         <label>Pseudo Lifeinvader<input value={f.handle} onChange={set('handle')} placeholder="Ex : poppy_mitchell" /></label>
-        <label>Stalkers (abonnés)<input type="number" min="0" value={f.followers} onChange={set('followers')} /></label>
+        <label>Abonnés<input type="number" min="0" value={f.followers} onChange={set('followers')} /></label>
         <label>Description courte<textarea rows={2} value={f.bio} onChange={set('bio')} placeholder="Ex : Actrice, icône de Vinewood" /></label>
         <label className="check"><input type="checkbox" checked={f.featured} onChange={set('featured')} /> <span>Afficher en vedette sur la tablette</span></label>
         {err && <p className="msg">{err}</p>}
@@ -75,7 +75,7 @@ export function Influencers({ token }) {
             <div className="infl-text">
               <strong>{i.name}</strong>
               <small>{i.handle ? `@${i.handle}` : 'Sans pseudo'}</small>
-              <span>{n(i.followers)} stalkers</span>
+              <span>{n(i.followers)} abonnés</span>
             </div>
             <span className="infl-state" title={i.featured ? 'En vedette' : 'Masqué'}>{i.featured ? <Eye size={16} /> : <EyeSlash size={16} />}</span>
           </article>
@@ -119,7 +119,7 @@ function AdForm({ item, token, count, onClose, onDone }) {
         <ImageDrop value={f.image} onChange={(v) => setF((s) => ({ ...s, image: v }))} crop={{ title: 'Visuel de la pub' }} />
         <label>Texte sous le visuel<input value={f.caption} onChange={set('caption')} placeholder="Ex : 10 % de réduction sur ton prochain achat." /></label>
         <div className="two">
-          <label>Stalkers de la marque<input type="number" min="0" value={f.stalkers} onChange={set('stalkers')} /></label>
+          <label>Abonnés de la marque<input type="number" min="0" value={f.stalkers} onChange={set('stalkers')} /></label>
           <label>Ordre d'affichage<input type="number" value={f.position} onChange={set('position')} /></label>
         </div>
         <label className="check"><input type="checkbox" checked={f.active} onChange={set('active')} /> <span>Encart actif sur la tablette</span></label>
