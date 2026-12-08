@@ -426,19 +426,15 @@ function Feed({ feed, q, saved, isNew, onOpen, onFav, onReact }) {
     (!q || `${p.title} ${p.summary} ${p.category ?? ''}`.toLowerCase().includes(q.toLowerCase())))
   return (
     <div className="feed-col">
-      {cats.length > 0 ? (
-        <div className="chips cat-chips">
-          <button className={`chip${active === 'all' ? ' on' : ''}`} onClick={() => setCat('all')}>Tous<i>{base.length}</i></button>
-          {cats.map((c) => (
-            <button key={c.id} className={`chip cat${active === c.id ? ' on' : ''}`} style={{ '--c': c.color }} onClick={() => setCat(c.id)}>
-              <span className="cat-dot" />{c.name}<i>{c.n}</i>
-            </button>
-          ))}
-          {others > 0 && <button className={`chip${active === 'none' ? ' on' : ''}`} onClick={() => setCat('none')}>Autres<i>{others}</i></button>}
-        </div>
-      ) : (
-        <h2 className="sec-title feed-head">{saved ? 'Mes magazines favoris' : 'Les magazines'}{items && <i>{items.length}</i>}</h2>
-      )}
+      <div className="chips cat-chips">
+        <button className={`chip${active === 'all' ? ' on' : ''}`} onClick={() => setCat('all')}>{saved ? 'Tous mes favoris' : 'Tous les magazines'}<i>{base?.length ?? 0}</i></button>
+        {cats.map((c) => (
+          <button key={c.id} className={`chip cat${active === c.id ? ' on' : ''}`} style={{ '--c': c.color }} onClick={() => setCat(c.id)}>
+            <span className="cat-dot" />{c.name}<i>{c.n}</i>
+          </button>
+        ))}
+        {cats.length > 0 && others > 0 && <button className={`chip${active === 'none' ? ' on' : ''}`} onClick={() => setCat('none')}>Autres<i>{others}</i></button>}
+      </div>
       {!feed && <div className="feed-list">{[0, 1, 2, 3].map((i) => <div key={i} className="pcard skeleton" />)}</div>}
       {items && !items.length && (q
         ? <Empty icon={MagnifyingGlass} title="Aucun résultat" text={`Rien ne correspond à « ${q} ».`} />
