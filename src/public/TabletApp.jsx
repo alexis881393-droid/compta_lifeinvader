@@ -394,8 +394,8 @@ function MagazineReader({ pub, onClose, onFav, onReact }) {
                     const zi = turning === k ? n + 5 : flipped ? k + 1 : n - k
                     return (
                       <div key={k} className={`sheet${flipped ? ' flipped' : ''}`} style={{ zIndex: zi }}>
-                        <Face src={front} alt={k === 0 ? 'Couverture' : `Page ${2 * k + 1}`} side="front" />
-                        <Face src={back} alt={`Page ${2 * k + 2}`} side="back" />
+                        <Face src={front} alt={k === 0 ? 'Couverture' : `Page ${2 * k + 1}`} side="recto" />
+                        <Face src={back} alt={`Page ${2 * k + 2}`} side="verso" />
                       </div>
                     )
                   })}

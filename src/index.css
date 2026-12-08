@@ -921,12 +921,12 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .sheet.flipped { transform: rotateY(-180deg); }
 .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; background: #fff; }
 .face img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-.face.front { border-radius: 0 6px 6px 0; }
-.face.back { transform: rotateY(180deg); border-radius: 6px 0 0 6px; }
+.face.recto { border-radius: 0 6px 6px 0; }
+.face.verso { transform: rotateY(180deg); border-radius: 6px 0 0 6px; }
 .face .shade { position: absolute; inset: 0; pointer-events: none; }
-.face.front .shade { background: linear-gradient(90deg, #00000055 0%, #00000018 4%, transparent 12%, transparent 92%, #ffffff10); }
-.face.back .shade { background: linear-gradient(270deg, #00000055 0%, #00000018 4%, transparent 12%); }
-.sheet:first-child .face.front { box-shadow: 0 30px 60px -20px #000; }
+.face.recto .shade { background: linear-gradient(90deg, #00000055 0%, #00000018 4%, transparent 12%, transparent 92%, #ffffff10); }
+.face.verso .shade { background: linear-gradient(270deg, #00000055 0%, #00000018 4%, transparent 12%); }
+.sheet:first-child .face.recto { box-shadow: 0 30px 60px -20px #000; }
 .back-cover { width: 100%; height: 100%; display: grid; place-items: center; background: radial-gradient(400px 300px at 50% 40%, #e3121a55, transparent), #111114; }
 .back-cover .li-flat.small { font-size: 28px; color: #fff; }
 .book-hint { text-align: center; color: var(--mute); font-size: 14px; margin: 0 0 12px; animation: fade 1s var(--ease) 0.6s both; }
@@ -1033,7 +1033,7 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 
 /* liseuse : ombre douce tout autour (plus de bande noire sous les pages) */
 .face { box-shadow: none; }
-.sheet:first-child .face.front { box-shadow: none; }
+.sheet:first-child .face.recto { box-shadow: none; }
 .book { filter: drop-shadow(0 0 22px #00000080); }
 .face.fill img { object-fit: cover; object-position: center; }
 .face img { position: absolute; inset: 0; }
