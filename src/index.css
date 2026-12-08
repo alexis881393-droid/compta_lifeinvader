@@ -1363,3 +1363,4 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .ltv-admin-img { display: flex; gap: 6px; align-items: flex-start; padding: 8px; aspect-ratio: 16 / 9; background: #1b1b20 center / cover; }
 .ltv-admin-txt { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; }
 .ltv-admin-txt small { color: var(--mute); }
+.ltv-rows { margin-top: 26px; }
