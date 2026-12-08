@@ -2,11 +2,11 @@
 export const PAGES = [
   { key: 'accueil', to: '/', label: 'À la une', end: true },
   { key: 'projets', to: '/projets', label: 'Projets' },
-  { key: 'tablette', to: '/tablette', label: 'Tablette publique' },
   { key: 'chat', to: '/chat', label: 'Chat' },
+  { key: 'classement', to: '/classement', label: 'Classement' },
+  { key: 'tablette', to: '/tablette', label: 'Tablette publique' },
   { key: 'facturation', to: '/facturation', label: 'Facturation' },
   { key: 'salaires', to: '/salaires', label: 'Salaires' },
-  { key: 'classement', to: '/classement', label: 'Classement' },
   { key: 'comptabilite', to: '/comptabilite', label: 'Comptabilité' },
 ]
 
