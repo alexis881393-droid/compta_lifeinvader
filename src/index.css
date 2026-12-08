@@ -1200,3 +1200,9 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .univ-tile:not(.big) .univ-txt em { align-self: center; }
 .mag-search input:not([type='checkbox']):not([type='file']), .mag-search input:not([type='checkbox']):focus { border: 0; padding: 0; box-shadow: none; background: transparent; border-radius: 0; }
 .univ-tile.big .univ-covers { width: 36%; height: 62%; }
+/* Grosses tuiles : icone et texte centres, couvertures en eventail dans le coin */
+.univ-tile.big { align-items: center; justify-content: center; text-align: center; }
+.univ-tile.big .univ-txt { align-items: center; }
+.univ-tile.big .univ-txt em { align-self: center; }
+.univ-tile.big .univ-covers { top: 16px; right: 16px; width: 24%; height: 46%; opacity: 0.9; }
+.univ-covers, .univ-tile.big .univ-covers { display: none; }
