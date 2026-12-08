@@ -614,6 +614,22 @@ function NewsMedia({ src, mag }) {
   )
 }
 
+// Inclinaison 3D qui suit la souris + reflet metallique
+function tiltMove(e) {
+  const el = e.currentTarget
+  const r = el.getBoundingClientRect()
+  const x = (e.clientX - r.left) / r.width
+  const y = (e.clientY - r.top) / r.height
+  const max = el.classList.contains('news-hero') ? 5 : 8
+  el.style.setProperty('--rx', `${((0.5 - y) * max).toFixed(2)}deg`)
+  el.style.setProperty('--ry', `${((x - 0.5) * max).toFixed(2)}deg`)
+  el.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`)
+  el.style.setProperty('--my', `${(y * 100).toFixed(1)}%`)
+}
+function tiltLeave(e) {
+  for (const k of ['--rx', '--ry', '--mx', '--my']) e.currentTarget.style.removeProperty(k)
+}
+
 function News({ items, q, onAction }) {
   const list = useMemo(() => {
     if (!items) return null
@@ -625,7 +641,7 @@ function News({ items, q, onAction }) {
   const [hero, ...rest] = list
   return (
     <div className="news">
-      <article className="news-hero" onClick={() => hero.button_kind !== 'none' && onAction(hero)}>
+      <article className="news-hero metal" onMouseMove={tiltMove} onMouseLeave={tiltLeave} onClick={() => hero.button_kind !== 'none' && onAction(hero)}>
         <NewsMedia src={hero.image_url} mag={hero.auto === true} />
         <div className="news-hero-txt">
           <div className="news-meta"><NewsTag n={hero} />{hero.category && <span className="poster-uni" style={{ '--c': hero.category_color }}>{hero.category}</span>}<span>{fmtDate(hero.created_at)}</span></div>
@@ -638,7 +654,7 @@ function News({ items, q, onAction }) {
         <h3 className="news-sub"><Sparkle size={18} weight="fill" /> Toutes les nouveautés</h3>
         <div className="news-grid">
           {rest.map((n) => (
-            <article key={n.key} className="news-card" onClick={() => n.button_kind !== 'none' && onAction(n)}>
+            <article key={n.key} className="news-card metal" onMouseMove={tiltMove} onMouseLeave={tiltLeave} onClick={() => n.button_kind !== 'none' && onAction(n)}>
               <NewsMedia src={n.image_url} mag={n.auto === true} />
               <div className="news-card-txt">
                 <div className="news-meta"><NewsTag n={n} />{n.category && <span className="poster-uni" style={{ '--c': n.category_color }}>{n.category}</span>}<span>{fmtDate(n.created_at)}</span></div>
