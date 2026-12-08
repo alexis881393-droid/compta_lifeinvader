@@ -29,6 +29,19 @@ export default function Team() {
     load()
   }
 
+  async function remove(p) {
+    const name = p.full_name || p.username
+    if (!confirm(`Supprimer définitivement le compte de ${name} (@${p.username}) ?
+
+Ses projets, publications et encaissements restent enregistrés. Cette action est irréversible.`)) return
+    const { error } = await supabase.rpc('team_delete', { p_token: token, p_member: p.id })
+    if (error) {
+      alert(error.message.includes('team_delete') ? 'Installe d’abord supabase/equipe.sql dans Supabase (SQL Editor).' : `Suppression impossible : ${error.message}`)
+      return
+    }
+    load()
+  }
+
   return (
     <>
       <header className="page-title">
@@ -65,6 +78,7 @@ export default function Team() {
                       <button className="btn small ghost" onClick={() => patch(p, { role: p.role === 'boss' ? 'employee' : 'boss' })}>
                         {p.role === 'boss' ? 'Rétrograder' : 'Nommer patron'}
                       </button>
+                      <button className="btn small danger" onClick={() => remove(p)}>Supprimer</button>
                     </>
                   )}
                 </td>
