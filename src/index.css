@@ -491,3 +491,144 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 @media (max-width: 560px) {
   .mini-grid { grid-template-columns: 1fr; }
 }
+
+/* =========================================================
+   Kiosque public facon Lifeinvader (pleine largeur, noir)
+   ========================================================= */
+.li-app { min-height: 100dvh; display: flex; flex-direction: column; }
+.li-bar { position: sticky; top: 0; z-index: 20; background: linear-gradient(180deg, #e3121a 0%, #c50910 100%); box-shadow: inset 0 -1px 0 #7a040a, 0 8px 30px -12px #e3121a90; }
+.li-bar-in { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px clamp(14px, 2vw, 28px); }
+.li-wordmark { background: none; border: 0; padding: 0; cursor: pointer; color: #fff; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.li-flat { font-family: var(--font); font-size: clamp(28px, 3vw, 40px); font-weight: 300; line-height: 1; letter-spacing: -0.02em; text-shadow: 0 1px 0 #00000030; }
+.li-flat b { font-weight: 700; }
+.li-wordmark small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; margin-top: 3px; color: #ffe8e9; }
+.li-me { display: flex; align-items: center; gap: 12px; color: #fff; }
+.li-me-av { width: 38px; height: 38px; border-radius: 6px; display: grid; place-items: center; background: #ffffffe6; color: #c50910; font-weight: 700; text-transform: uppercase; box-shadow: inset 0 -2px 0 #0000001f; }
+.li-me-name { font-weight: 500; font-size: 17px; }
+.li-sep { width: 1px; height: 22px; background: #ffffff55; }
+.li-out { background: none; border: 0; color: #fff; font: 500 16px var(--font); cursor: pointer; padding: 6px 2px; opacity: 0.92; }
+.li-out:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+
+.li-cols { flex: 1; width: 100%; display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(260px, 330px); gap: 18px; padding: 18px clamp(12px, 1.6vw, 24px) 60px; }
+.col { min-width: 0; }
+.col-left, .col-right { position: sticky; top: 86px; align-self: start; max-height: calc(100dvh - 100px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2a2a30 transparent; display: flex; flex-direction: column; gap: 12px; }
+.col-title { font-size: 15px; font-weight: 700; color: var(--text); padding: 12px 14px; border-radius: 12px; background: var(--ink-2); border: 1px solid var(--rule); border-left: 4px solid var(--red); }
+.col-empty { color: var(--mute); font-size: 14px; font-weight: 300; margin: 4px 4px 0; }
+
+.infl-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--ink-2); border: 1px solid #ffffff0d; min-height: 70px; transition: border-color 0.25s var(--ease); }
+.infl-row:hover { border-color: #e3121a55; }
+.infl-avatar { width: 48px; height: 48px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; background: var(--gloss) center/cover no-repeat; color: #fff; font-weight: 700; font-size: 20px; box-shadow: inset 0 0 0 1px #ffffff1a; text-transform: uppercase; }
+.infl-avatar[style] { background-size: cover; background-position: center; }
+.infl-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.infl-text strong { font-weight: 700; color: var(--red-hi); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.infl-text small { color: var(--mute); font-size: 12px; }
+.infl-text span { font-size: 12px; color: var(--text); font-weight: 300; }
+
+.sponsor-title { font-size: 15px; font-weight: 700; color: #fff; padding: 9px 12px; border-radius: 8px; background: var(--gloss); box-shadow: inset 0 1px 0 #ffffff60; text-transform: uppercase; letter-spacing: 0.02em; }
+.ad { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: var(--ink-2); border: 1px solid #ffffff0d; }
+.ad-brand { color: var(--red-hi); font-weight: 700; font-size: 16px; }
+.ad img { width: 100%; border-radius: 8px; display: block; }
+.ad p { margin: 0; font-size: 13px; }
+.ad small { color: var(--mute); font-size: 12px; }
+
+.col-main { display: flex; flex-direction: column; gap: 16px; }
+.feed-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 18px 20px; border-radius: 18px; background: var(--ink-2); border: 1px solid var(--rule); }
+.feed-head h1 { font-size: clamp(1.5rem, 2.4vw, 2rem); }
+.feed-head p { margin: 2px 0 0; color: var(--mute); font-size: 14px; font-weight: 300; }
+.seg.small { margin: 0; min-width: 280px; grid-template-columns: repeat(3, 1fr); }
+.seg.small button { padding: 8px 12px; font-size: 13px; }
+
+.post { border-radius: 18px; background: var(--ink-2); border: 1px solid #ffffff0f; box-shadow: inset 0 1px 0 #ffffff0a; overflow: hidden; cursor: pointer; transition: border-color 0.3s var(--ease), box-shadow 0.4s var(--ease), opacity 0.7s var(--ease), transform 0.8s var(--ease); }
+.post:hover { border-color: #e3121a66; box-shadow: 0 24px 50px -30px #e3121a; }
+.post-head { display: flex; gap: 12px; align-items: center; padding: 14px 16px; }
+.post-head p { margin: 0; font-size: 15px; }
+.post-head b { font-weight: 700; }
+.post-head small { color: var(--mute); font-size: 12px; }
+.post-av { width: 40px; height: 40px; flex-shrink: 0; border-radius: 9px; display: grid; place-items: center; background: var(--gloss); color: #fff; font-weight: 700; font-size: 20px; box-shadow: inset 0 1px 0 #ffffff70; }
+.kind-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.03em; }
+.kind-pill.art { background: #ffffff12; color: var(--text); box-shadow: inset 0 0 0 1px #ffffff1f; }
+.kind-pill.mag { background: var(--gloss); color: #fff; box-shadow: inset 0 1px 0 #ffffff60; }
+
+/* article : image large, texte editorial */
+.post-img { aspect-ratio: 16 / 8; max-height: 400px; width: 100%; overflow: hidden; background: var(--ink); }
+.post-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.9s var(--ease); }
+.post-article:hover .post-img img { transform: scale(1.04); }
+.post-body { padding: 16px 20px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.post-body h3 { font-size: clamp(1.35rem, 2vw, 1.75rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; margin: 0; }
+.post-body p { margin: 0; color: #f3f1f1b8; font-weight: 300; font-size: 15px; max-width: 75ch; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.read-more { display: inline-flex; align-items: center; gap: 6px; color: var(--red-hi); font-weight: 500; font-size: 14px; }
+.post-article:hover .read-more svg { transform: translateX(3px); }
+.read-more svg { transition: transform 0.3s var(--ease); }
+
+/* magazine : couverture portrait facon kiosque */
+.post-mag { background: radial-gradient(circle at 100% 0%, #e3121a26, transparent 50%), var(--ink-2); border-color: #e3121a33; }
+.mag-card { display: grid; grid-template-columns: minmax(160px, 240px) 1fr; gap: 22px; padding: 4px 20px 20px; }
+.mag-cover { position: relative; aspect-ratio: 3 / 4; border-radius: 4px 10px 10px 4px; background: linear-gradient(160deg, #3a0a0d, #121214 70%) center/cover no-repeat; box-shadow: 0 30px 50px -24px #000, 0 0 0 1px #ffffff14, inset 0 1px 0 #ffffff30; transform: perspective(900px) rotateY(-8deg); transform-origin: left center; transition: transform 0.6s var(--ease); display: grid; place-items: end start; padding: 14px; overflow: hidden; }
+.mag-cover[style] { background-size: cover; background-position: center; }
+.post-mag:hover .mag-cover { transform: perspective(900px) rotateY(0deg) translateY(-4px); }
+.mag-spine { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: linear-gradient(90deg, #00000080, #ffffff26 60%, transparent); }
+.mag-cover-title { font-weight: 700; font-size: 1.4rem; line-height: 1.05; }
+.mag-info { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding-top: 6px; }
+.mag-info h3 { font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 700; line-height: 1.1; margin: 0; }
+.mag-info p { margin: 0; color: #f3f1f1b8; font-weight: 300; font-size: 15px; }
+.mag-strip { display: flex; gap: 8px; margin-top: 4px; }
+.mag-strip span { width: 58px; aspect-ratio: 3 / 4; border-radius: 4px; background: var(--ink) center/cover no-repeat; box-shadow: 0 0 0 1px #ffffff1a, 0 10px 18px -10px #000; }
+.mag-foot { display: flex; align-items: center; gap: 14px; margin-top: auto; padding-top: 8px; }
+.mag-foot small { color: var(--mute); }
+.empty-post { padding: 30px 24px; cursor: default; }
+.empty-post p { color: var(--mute); margin: 6px 0 0; }
+
+/* lecture d'article dans la colonne centrale */
+.reader-article.post { cursor: default; padding: 20px clamp(18px, 3vw, 44px) 40px; max-width: none; }
+.reader-article.post:hover { box-shadow: none; border-color: #ffffff0f; }
+.reader-article .reader-body p { max-width: 75ch; }
+
+/* liseuse magazine pleine largeur */
+.li-full { flex: 1; width: 100%; padding: 16px clamp(12px, 1.6vw, 24px) 30px; }
+.mag-reader { display: flex; flex-direction: column; gap: 14px; height: 100%; }
+.mag-bar { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.mag-bar .back { margin: 0; }
+.mag-title { display: flex; align-items: center; gap: 12px; }
+.mag-title strong { font-size: 1.3rem; font-weight: 700; }
+.mag-reader .mag-stage { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; }
+.mag-spread { justify-self: center; display: flex; height: calc(100dvh - 260px); min-height: 360px; animation: fade 0.35s var(--ease); box-shadow: 0 50px 90px -40px #000; }
+.mag-spread img { height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block; background: #fff; }
+.mag-spread.two img { max-width: 50%; }
+.mag-spread img:first-child { border-radius: 10px 0 0 10px; }
+.mag-spread img:last-child { border-radius: 0 10px 10px 0; }
+.mag-spread img:only-child { border-radius: 10px; }
+.mag-spread.two img:first-child { box-shadow: inset -20px 0 30px -20px #00000060; }
+
+/* gestion interne : influenceurs et pubs */
+.promo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.infl-card, .ad-card { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; background: linear-gradient(180deg, #1b1b20, #141417); border: 1px solid #ffffff0f; cursor: pointer; transition: border-color 0.25s var(--ease), opacity 0.25s var(--ease); }
+.infl-card:hover, .ad-card:hover { border-color: #e3121a66; }
+.infl-card.muted, .ad-card.muted { opacity: 0.5; }
+.infl-state { margin-left: auto; color: var(--mute); }
+.promo-grid.ads { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.ad-card { align-items: stretch; }
+.ad-img { width: 110px; flex-shrink: 0; aspect-ratio: 4 / 3; border-radius: 10px; background: var(--ink) center/cover no-repeat; box-shadow: inset 0 0 0 1px #ffffff14; }
+.ad-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ad-text strong { color: var(--red-hi); }
+.ad-text p { margin: 0; font-size: 13px; color: var(--mute); }
+.ad-text small { color: var(--mute); font-size: 12px; margin-top: auto; }
+.ad-edit { position: absolute; top: 12px; right: 12px; color: var(--mute); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+@media (max-width: 1200px) {
+  .li-cols { grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); }
+  .col-right { grid-column: 1 / -1; position: static; max-height: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .col-right .sponsor-title { grid-column: 1 / -1; }
+}
+@media (max-width: 820px) {
+  .li-cols { grid-template-columns: 1fr; }
+  .col-main { order: -1; }
+  .col-left { position: static; max-height: none; }
+  .mag-card { grid-template-columns: 1fr; }
+  .mag-cover { max-width: 260px; transform: none; }
+  .li-me-name, .li-sep { display: none; }
+  .mag-reader .mag-stage { grid-template-columns: 1fr; }
+  .mag-reader .mag-nav { display: none; }
+  .mag-spread { height: auto; min-height: 0; }
+  .mag-spread img { width: 100%; height: auto; }
+}
