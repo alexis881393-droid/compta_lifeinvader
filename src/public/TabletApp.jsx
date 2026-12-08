@@ -214,33 +214,23 @@ function MagazineReader({ pub, onClose, onFav }) {
 }
 
 /* ---------- Vues ---------- */
-function Stories({ list, onPick }) {
-  if (!list?.length) return null
+function Featured({ list, onPick }) {
   return (
-    <section className="stories" aria-label="Influenceurs en vedette">
-      {list.map((i) => (
-        <button key={i.id} className="story" onClick={() => onPick(i)}>
-          <span className="story-ring"><span className="story-av" style={i.avatar_url ? { backgroundImage: `url(${i.avatar_url})` } : undefined}>{!i.avatar_url && i.name.charAt(0)}</span></span>
-          <span className="story-name">{i.name}</span>
+    <section className="featured">
+      <h2 className="sponsor-title">Influenceurs en vedette</h2>
+      {list === null && [0, 1, 2, 3].map((i) => <div key={i} className="infl-row skeleton" style={{ height: 64 }} />)}
+      {list?.length === 0 && <p className="col-empty">Aucun influenceur en vedette pour le moment.</p>}
+      {list?.map((i) => (
+        <button key={i.id} className="infl-row" onClick={() => onPick(i)}>
+          <span className="story-ring"><span className="story-av sm" style={i.avatar_url ? { backgroundImage: `url(${i.avatar_url})` } : undefined}>{!i.avatar_url && i.name.charAt(0)}</span></span>
+          <span className="infl-row-txt">
+            <strong>{i.name}</strong>
+            <small>{i.handle ? `@${i.handle} · ` : ''}{nf(i.followers)} stalkers</small>
+          </span>
+          <CaretRight size={16} className="infl-row-go" />
         </button>
       ))}
     </section>
-  )
-}
-
-function SubMini({ user, onProfile }) {
-  const now = useNow()
-  const r = remaining(user.sub_until, now)
-  const low = r.ms < 86400000
-  return (
-    <button className={`sub-mini${low ? ' low' : ''}`} onClick={onProfile}>
-      <Ring until={user.sub_until} size={74} />
-      <div>
-        <small>Ton abonnement</small>
-        <strong>{r.label} restants</strong>
-        <span>{low ? 'Pense à renouveler auprès de Lifeinvader' : `Jusqu'au ${fmtDate(user.sub_until)}`}</span>
-      </div>
-    </button>
   )
 }
 
@@ -262,45 +252,65 @@ function Sponsored({ ads }) {
   )
 }
 
-function Home({ feed, side, user, isNew, onOpen, onFav, onProfile, onPickInfl }) {
-  const [hero, ...rest] = feed ?? []
+const FILTERS = [
+  { key: 'all', label: 'Tout' },
+  { key: 'article', label: 'Articles', icon: Newspaper },
+  { key: 'magazine', label: 'Magazines', icon: BookOpenText },
+]
+
+function Hero({ p, onOpen, onFav }) {
   return (
-    <div className="home">
-      <div className="home-main">
-        <Stories list={side.influencers} onPick={onPickInfl} />
-        {!feed && <div className="hero-card skeleton" />}
-        {feed && !hero && <Empty icon={Sparkle} title="Rien de publié pour l'instant" text="La rédaction prépare les prochains sujets. Tu seras le premier à les lire ici." />}
-        {hero && (
-          <article className="hero-card" onClick={() => onOpen(hero)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(hero)}
-            style={hero.cover_url ? { backgroundImage: `linear-gradient(0deg, #0e0e10 4%, #0e0e10b0 38%, #0e0e1010 75%), url(${hero.cover_url})` } : undefined}>
-            <div className="hero-top"><span className="hero-badge">À la une</span><FavBtn p={hero} onFav={onFav} /></div>
-            <div className="hero-txt">
-              <span className={`kind-pill ${hero.kind === 'magazine' ? 'mag' : 'art'}`}>{hero.kind === 'magazine' ? <><BookOpenText size={13} weight="bold" /> Magazine</> : <><Newspaper size={13} weight="bold" /> Article</>}</span>
-              <h2>{hero.title}</h2>
-              {hero.summary && <p>{hero.summary}</p>}
-              <span className="hero-cta">{hero.kind === 'magazine' ? 'Feuilleter le numéro' : "Lire l'article"} <ArrowRight size={16} weight="bold" /></span>
-            </div>
-          </article>
-        )}
-        {rest.length > 0 && <h2 className="sec-title">Dernières publications</h2>}
-        <div className="feed-list">
-          {rest.map((p) => <Card key={p.id} p={p} isNew={isNew(p)} onOpen={onOpen} onFav={onFav} wide />)}
-        </div>
+    <article className="hero-card" onClick={() => onOpen(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(p)}
+      style={p.cover_url ? { backgroundImage: `linear-gradient(0deg, #0e0e10 4%, #0e0e10b0 38%, #0e0e1010 75%), url(${p.cover_url})` } : undefined}>
+      <div className="hero-top"><span className="hero-badge">À la une</span><FavBtn p={p} onFav={onFav} /></div>
+      <div className="hero-txt">
+        <span className={`kind-pill ${p.kind === 'magazine' ? 'mag' : 'art'}`}>{p.kind === 'magazine' ? <><BookOpenText size={13} weight="bold" /> Magazine</> : <><Newspaper size={13} weight="bold" /> Article</>}</span>
+        <h2>{p.title}</h2>
+        {p.summary && <p>{p.summary}</p>}
+        <span className="hero-cta">{p.kind === 'magazine' ? 'Feuilleter le numéro' : "Lire l'article"} <ArrowRight size={16} weight="bold" /></span>
       </div>
-      <aside className="home-side">
-        <SubMini user={user} onProfile={onProfile} />
-        <Sponsored ads={side.ads} />
-      </aside>
+    </article>
+  )
+}
+
+function Feed({ feed, q, saved, isNew, onOpen, onFav }) {
+  const [filter, setFilter] = useState('all')
+  const items = feed && feed.filter((p) =>
+    (!saved || p.fav) && (filter === 'all' || p.kind === filter) &&
+    (!q || `${p.title} ${p.summary} ${p.author ?? ''}`.toLowerCase().includes(q.toLowerCase())))
+  const showHero = !saved && !q && filter === 'all'
+  const [hero, ...rest] = showHero ? items ?? [] : [null, ...(items ?? [])]
+  return (
+    <div className="feed-col">
+      <div className="chips">
+        {FILTERS.map(({ key, label, icon: Ico }) => (
+          <button key={key} className={`chip${filter === key ? ' on' : ''}`} onClick={() => setFilter(key)}>
+            {Ico && <Ico size={16} weight={filter === key ? 'fill' : 'regular'} />} {label}
+            {feed && <i>{feed.filter((p) => (!saved || p.fav) && (key === 'all' || p.kind === key)).length}</i>}
+          </button>
+        ))}
+      </div>
+      {!feed && <div className="hero-card skeleton" />}
+      {items && !items.length && (q
+        ? <Empty icon={MagnifyingGlass} title="Aucun résultat" text={`Rien ne correspond à « ${q} ».`} />
+        : saved
+          ? <Empty icon={BookmarkSimple} title="Aucun favori" text="Touche le marque-page sur un article ou un magazine pour le retrouver ici." />
+          : <Empty icon={Sparkle} title="Rien de publié pour l'instant" text="La rédaction prépare les prochains sujets. Tu seras le premier à les lire ici." />)}
+      {hero && <Hero p={hero} onOpen={onOpen} onFav={onFav} />}
+      {showHero && rest.length > 0 && <h2 className="sec-title">Dernières publications</h2>}
+      <div className="feed-list">
+        {rest.map((p) => <Card key={p.id} p={p} isNew={isNew(p)} onOpen={onOpen} onFav={onFav} wide />)}
+      </div>
     </div>
   )
 }
 
-function Grid({ items, kind, isNew, onOpen, onFav, empty }) {
-  if (!items) return <div className="grid-cards">{[0, 1, 2, 3].map((i) => <div key={i} className="a-card skeleton" style={{ minHeight: 300 }} />)}</div>
-  if (!items.length) return empty
+function Home({ side, onPickInfl, ...feedProps }) {
   return (
-    <div className={`grid-cards${kind === 'magazine' ? ' shelf' : ''}`}>
-      {items.map((p) => <Card key={p.id} p={p} isNew={isNew(p)} onOpen={onOpen} onFav={onFav} />)}
+    <div className="home">
+      <aside className="home-left"><Featured list={side.influencers} onPick={onPickInfl} /></aside>
+      <Feed {...feedProps} />
+      <aside className="home-side"><Sponsored ads={side.ads} /></aside>
     </div>
   )
 }
@@ -392,8 +402,6 @@ function Profile({ token, user, onUser, toast }) {
 /* ---------- Application ---------- */
 const TABS = [
   { key: 'home', label: 'Accueil', icon: House, title: (u) => `Bonjour ${u.display_name || u.username}` },
-  { key: 'articles', label: 'Articles', icon: Newspaper, title: () => 'Articles' },
-  { key: 'magazines', label: 'Magazines', icon: BookOpenText, title: () => 'Magazines' },
   { key: 'saved', label: 'Favoris', icon: BookmarkSimple, title: () => 'Mes favoris' },
   { key: 'profile', label: 'Profil', icon: UserCircle, title: () => 'Mon profil' },
 ]
@@ -446,8 +454,6 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
     toast(data ? 'Ajouté à tes favoris' : 'Retiré de tes favoris')
   }
 
-  const match = (p) => !q || `${p.title} ${p.summary} ${p.author ?? ''}`.toLowerCase().includes(q.toLowerCase())
-  const list = (kind) => feed && feed.filter((p) => (kind === 'saved' ? p.fav : p.kind === kind) && match(p))
   const current = TABS.find((t) => t.key === tab)
   const close = useCallback(() => setOpen(null), [])
 
@@ -490,12 +496,8 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
         </header>
 
         <main className="app-body">
-          {tab === 'home' && (q
-            ? <Grid items={feed?.filter(match)} isNew={isNew} onOpen={openPub} onFav={toggleFav} empty={<Empty icon={MagnifyingGlass} title="Aucun résultat" text={`Rien ne correspond à « ${q} ».`} />} />
-            : <Home feed={feed} side={side} user={user} isNew={isNew} onOpen={openPub} onFav={toggleFav} onProfile={() => setTab('profile')} onPickInfl={setInfl} />)}
-          {tab === 'articles' && <Grid items={list('article')} isNew={isNew} onOpen={openPub} onFav={toggleFav} empty={<Empty icon={Newspaper} title={q ? 'Aucun résultat' : 'Aucun article'} text={q ? `Rien ne correspond à « ${q} ».` : 'Les articles de la rédaction apparaîtront ici.'} />} />}
-          {tab === 'magazines' && <Grid kind="magazine" items={list('magazine')} isNew={isNew} onOpen={openPub} onFav={toggleFav} empty={<Empty icon={BookOpenText} title={q ? 'Aucun résultat' : 'Aucun magazine'} text={q ? `Rien ne correspond à « ${q} ».` : 'Les numéros du magazine Lifeinvader arriveront ici.'} />} />}
-          {tab === 'saved' && <Grid items={list('saved')} isNew={isNew} onOpen={openPub} onFav={toggleFav} empty={<Empty icon={BookmarkSimple} title="Aucun favori" text="Touche le marque-page sur un article ou un magazine pour le retrouver ici." />} />}
+          {tab === 'home' && <Home side={side} onPickInfl={setInfl} feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} />}
+          {tab === 'saved' && <div className="saved-wrap"><Feed saved feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} /></div>}
           {tab === 'profile' && <Profile token={token} user={user} onUser={onUser} toast={toast} />}
         </main>
       </div>
