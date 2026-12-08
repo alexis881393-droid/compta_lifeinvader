@@ -26,7 +26,8 @@ function InfluencerForm({ item, token, onClose, onDone }) {
   }
   async function del() {
     if (!confirm(`Supprimer ${item.name} ?`)) return
-    await supabase.rpc('influencer_delete', { p_token: token, p_id: item.id })
+    const { error } = await supabase.rpc('influencer_delete', { p_token: token, p_id: item.id })
+    if (error) return setErr(error.message)
     onDone()
   }
 
@@ -105,7 +106,8 @@ function AdForm({ item, token, count, onClose, onDone }) {
   }
   async function del() {
     if (!confirm(`Supprimer l'encart ${item.brand} ?`)) return
-    await supabase.rpc('ad_delete', { p_token: token, p_id: item.id })
+    const { error } = await supabase.rpc('ad_delete', { p_token: token, p_id: item.id })
+    if (error) return setErr(error.message)
     onDone()
   }
 
@@ -137,19 +139,27 @@ export function Ads({ token }) {
   const [err, setErr] = useState('')
   const [edit, setEdit] = useState(null)
   const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc('ad_list', { p_token: token })
-    if (error) setErr(error.message)
-    else { setList(data); setErr('') }
+    try {
+      const { data, error } = await supabase.rpc('ad_list', { p_token: token })
+      if (error) throw error
+      const rows = typeof data === 'string' ? JSON.parse(data) : data
+      setList(Array.isArray(rows) ? rows : [])
+      setErr('')
+    } catch (e) {
+      setErr(e?.message || String(e))
+      setList([])
+    }
   }, [token])
   useEffect(() => { load() }, [load])
 
-  if (err) return <p className="msg">Erreur : {err}. As-tu lancé supabase/tablette2.sql ?</p>
   return (
     <>
       <div className="filters">
         <p className="sub" style={{ margin: 0 }}>Les encarts actifs s'affichent dans la colonne « Sponsorisé » à droite de la tablette.</p>
         <button className="btn" onClick={() => setEdit({})}><Plus size={18} /> Nouvel encart</button>
       </div>
+      {err && <p className="msg">Impossible de charger les publicités : {err} <button className="btn small ghost" onClick={load}>Réessayer</button></p>}
+      {list === null && <div className="promo-grid ads">{[0, 1, 2].map((i) => <div key={i} className="ad-card skeleton" style={{ height: 112 }} />)}</div>}
       {list && list.length === 0 && (
         <div className="empty"><span className="tile big"><Megaphone size={26} weight="duotone" /></span><strong>Aucune publicité</strong><p>Vends des encarts aux entreprises de la ville et ajoute-les ici.</p></div>
       )}
