@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   House, Newspaper, BookOpenText, BookmarkSimple, UserCircle, SignOut, MagnifyingGlass, ArrowsClockwise,
-  ArrowLeft, CaretLeft, CaretRight, TextAa, Clock, CalendarCheck, Receipt, LockKey, Check, X, Sparkle,
+  ArrowLeft, MagnifyingGlassPlus, MagnifyingGlassMinus, CaretRight, TextAa, Clock, CalendarCheck, Receipt, LockKey, Check, X, Sparkle,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/perms'
@@ -142,16 +142,19 @@ function ArticleReader({ pub, onClose, onFav }) {
   )
 }
 
-// Taille du livre ouvert (deux pages 3:4 cote a cote) pour tenir dans la zone disponible
+// Format des pages : A4 portrait (210 x 297 mm), ratio 1:1,414
+const A4 = Math.SQRT2
+
+// Taille du livre ouvert (deux pages A4 cote a cote) pour tenir dans la zone disponible
 function useBookSize(ref) {
-  const [size, setSize] = useState({ w: 0, h: 0 })
+  const [size, setSize] = useState({ w: 0, h: 0, aw: 0, ah: 0 })
   useEffect(() => {
     const el = ref.current
     if (!el) return
     const fit = () => {
       const r = el.getBoundingClientRect()
-      const h = Math.min(r.height, (r.width / 2) * (4 / 3))
-      setSize({ w: Math.floor(h * 0.75), h: Math.floor(h) })
+      const h = Math.min(r.height, (r.width / 2) * A4)
+      setSize({ w: Math.floor(h / A4), h: Math.floor(h), aw: r.width, ah: r.height })
     }
     fit()
     const ro = new ResizeObserver(fit)
@@ -161,12 +164,30 @@ function useBookSize(ref) {
   return size
 }
 
-// Liseuse facon vrai magazine : couverture fermee, puis feuilles qui tournent en 3D
+const ZMIN = 1
+const ZMAX = 4
+const clampN = (v, a, b) => Math.min(b, Math.max(a, v))
+
+// Une face de feuille : image entiere (jamais coupee) sur un fond flou de la meme image
+function Face({ src, alt, side }) {
+  return (
+    <div className={`face ${side}`}>
+      {src ? (
+        <>
+          <span className="face-bg" style={{ backgroundImage: `url(${src})` }} />
+          <img src={src} alt={alt} draggable={false} />
+        </>
+      ) : <div className="back-cover"><span className="li-flat small"><b>Life</b>invader</span></div>}
+      <span className="shade" />
+    </div>
+  )
+}
+
+// Liseuse facon vrai magazine : couverture fermee, puis feuilles qui tournent en 3D, avec zoom
 function MagazineReader({ pub, onClose, onFav }) {
   const pages = useMemo(() => {
     const inner = pub.pages ?? []
-    if (pub.cover_url) return [pub.cover_url, ...inner]
-    return inner
+    return pub.cover_url ? [pub.cover_url, ...inner] : inner
   }, [pub])
   // feuille k : recto = page 2k, verso = page 2k+1
   const sheets = useMemo(() => {
@@ -175,15 +196,37 @@ function MagazineReader({ pub, onClose, onFav }) {
     return s
   }, [pages])
   const n = sheets.length
-  const [leaf, setLeaf] = useState(0) // nombre de feuilles tournees
+  const [leaf, setLeaf] = useState(0)
   const [turning, setTurning] = useState(null)
+  const [z, setZ] = useState({ s: 1, x: 0, y: 0 })
+  const [dragging, setDragging] = useState(false)
   const area = useRef(null)
-  const { w, h } = useBookSize(area)
+  const { w, h, aw, ah } = useBookSize(area)
   const timer = useRef(0)
+
+  // garde la page visible : on ne peut pas deplacer plus loin que le bord du zoom
+  const bound = useCallback((s, x, y) => {
+    const mx = Math.max(0, (w * 2 * s - aw) / 2) + 40
+    const my = Math.max(0, (h * s - ah) / 2) + 40
+    return s === 1 ? { s, x: 0, y: 0 } : { s, x: clampN(x, -mx, mx), y: clampN(y, -my, my) }
+  }, [w, h, aw, ah])
+
+  // zoom vers un point (coordonnees ecran) : le point sous le curseur reste fixe
+  const zoomTo = useCallback((s2, cx, cy) => {
+    setZ((cur) => {
+      const s = clampN(typeof s2 === 'function' ? s2(cur.s) : s2, ZMIN, ZMAX)
+      const r = area.current.getBoundingClientRect()
+      const px = (cx ?? r.left + r.width / 2) - (r.left + r.width / 2)
+      const py = (cy ?? r.top + r.height / 2) - (r.top + r.height / 2)
+      const k = s / cur.s
+      return bound(s, px - (px - cur.x) * k, py - (py - cur.y) * k)
+    })
+  }, [bound])
 
   const go = useCallback((d) => {
     const next = Math.min(n, Math.max(0, leaf + d))
     if (next === leaf) return
+    setZ({ s: 1, x: 0, y: 0 })
     setTurning(d > 0 ? leaf : next)
     setLeaf(next)
     clearTimeout(timer.current)
@@ -191,26 +234,80 @@ function MagazineReader({ pub, onClose, onFav }) {
   }, [leaf, n])
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
-    const k = (e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); if (e.key === 'Escape') onClose() }
+    const k = (e) => {
+      if (e.key === 'ArrowRight') go(1)
+      if (e.key === 'ArrowLeft') go(-1)
+      if (e.key === '+' || e.key === '=') zoomTo(z.s * 1.5)
+      if (e.key === '-') zoomTo(z.s / 1.5)
+      if (e.key === '0') setZ({ s: 1, x: 0, y: 0 })
+      if (e.key === 'Escape') { if (z.s > 1) setZ({ s: 1, x: 0, y: 0 }); else onClose() }
+    }
     document.addEventListener('keydown', k)
     return () => document.removeEventListener('keydown', k)
-  }, [go, onClose])
+  }, [go, onClose, zoomTo, z.s])
 
-  // glisser du doigt sur la tablette
-  const start = useRef(null)
-  const onDown = (e) => { start.current = e.clientX }
+  // molette : zoom sous le curseur
+  useEffect(() => {
+    const el = area.current
+    if (!el) return
+    const wheel = (e) => { e.preventDefault(); zoomTo((s) => s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY) }
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => el.removeEventListener('wheel', wheel)
+  }, [zoomTo, w])
+
+  // pointeurs : clic = tourner, glisser = tourner ou deplacer (si zoome), pincer = zoom
+  const ptrs = useRef(new Map())
+  const gest = useRef(null)
+  const onDown = (e) => {
+    e.currentTarget.setPointerCapture(e.pointerId)
+    ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    const pts = [...ptrs.current.values()]
+    if (pts.length === 2) {
+      gest.current = { pinch: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), s: z.s, moved: true }
+    } else {
+      gest.current = { x: e.clientX, y: e.clientY, zx: z.x, zy: z.y, moved: false }
+    }
+  }
+  const onMove = (e) => {
+    if (!ptrs.current.has(e.pointerId) || !gest.current) return
+    ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    const g = gest.current
+    const pts = [...ptrs.current.values()]
+    if (g.pinch && pts.length === 2) {
+      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
+      zoomTo(g.s * (d / g.pinch), (pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2)
+      return
+    }
+    const dx = e.clientX - g.x
+    const dy = e.clientY - g.y
+    if (Math.hypot(dx, dy) > 6) g.moved = true
+    if (z.s > 1 && g.moved) {
+      setDragging(true)
+      setZ(bound(z.s, g.zx + dx, g.zy + dy))
+    }
+  }
   const onUp = (e) => {
-    if (start.current == null) return
-    const dx = e.clientX - start.current
-    start.current = null
-    if (Math.abs(dx) > 40) return go(dx < 0 ? 1 : -1)
-    const r = e.currentTarget.getBoundingClientRect()
-    go(e.clientX > r.left + r.width / 2 ? 1 : -1)
+    ptrs.current.delete(e.pointerId)
+    const g = gest.current
+    if (ptrs.current.size > 0 || !g) return
+    gest.current = null
+    setDragging(false)
+    if (g.pinch || z.s > 1) return
+    const dx = e.clientX - g.x
+    if (g.moved && Math.abs(dx) > 40) return go(dx < 0 ? 1 : -1)
+    if (!g.moved) {
+      const r = area.current.getBoundingClientRect()
+      go(e.clientX > r.left + r.width / 2 ? 1 : -1)
+    }
+  }
+  const onDouble = (e) => {
+    if (z.s > 1) setZ({ s: 1, x: 0, y: 0 })
+    else zoomTo(2.5, e.clientX, e.clientY)
   }
 
-  // ferme : couverture centree ; fin : 4e de couverture centree
   const shift = leaf === 0 ? -w / 2 : leaf === n ? w / 2 : 0
-  const label = leaf === 0 ? 'Couverture' : leaf === n ? 'Fin du numéro' : `Pages ${2 * leaf}-${2 * leaf + 1} / ${pages.length}`
+  const label = leaf === 0 ? 'Couverture' : leaf === n ? 'Fin du numéro' : `Pages ${2 * leaf}-${Math.min(2 * leaf + 1, pages.length)} sur ${pages.length}`
+  const zoomed = z.s > 1
 
   return (
     <div className="reader-sheet mag-sheet" role="dialog" aria-label={pub.title}>
@@ -219,45 +316,40 @@ function MagazineReader({ pub, onClose, onFav }) {
         <div className="mag-title"><span className="kind-pill mag"><BookOpenText size={13} weight="bold" /> Magazine</span><strong>{pub.title}</strong></div>
         <div className="reader-tools">
           <span className="mag-count">{label}</span>
+          <div className="zoom-ctl" role="group" aria-label="Zoom">
+            <button onClick={() => zoomTo(z.s / 1.5)} disabled={!zoomed} aria-label="Dézoomer"><MagnifyingGlassMinus size={20} /></button>
+            <button className="zoom-val" onClick={() => setZ({ s: 1, x: 0, y: 0 })} title="Taille normale">{Math.round(z.s * 100)} %</button>
+            <button onClick={() => zoomTo(z.s * 1.5)} disabled={z.s >= ZMAX} aria-label="Zoomer"><MagnifyingGlassPlus size={20} /></button>
+          </div>
           <FavBtn p={pub} onFav={onFav} />
         </div>
       </div>
       {!pages.length ? <Empty icon={BookOpenText} title="Pas encore de pages" text="Ce numéro est en cours de montage." /> : (
         <>
-          <div className="book-stage">
-            <button className="mag-nav" onClick={() => go(-1)} disabled={leaf === 0} aria-label="Page précédente"><CaretLeft size={28} /></button>
-            <div className="book-area" ref={area}>
-              {w > 0 && (
-                <div className="book" style={{ width: w * 2, height: h, transform: `translateX(${shift}px)` }}
-                  onPointerDown={onDown} onPointerUp={onUp}>
+          <div className={`book-area${zoomed ? ' zoomed' : ''}${dragging ? ' dragging' : ''}`} ref={area}
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDoubleClick={onDouble}>
+            {w > 0 && (
+              <div className="book-zoom" style={{ transform: `translate(${z.x}px, ${z.y}px) scale(${z.s})` }}>
+                <div className="book" style={{ width: w * 2, height: h, transform: `translateX(${shift}px)` }}>
                   {sheets.map(([front, back], k) => {
                     const flipped = k < leaf
-                    const z = turning === k ? n + 5 : flipped ? k + 1 : n - k
+                    const zi = turning === k ? n + 5 : flipped ? k + 1 : n - k
                     return (
-                      <div key={k} className={`sheet${flipped ? ' flipped' : ''}`} style={{ zIndex: z }}>
-                        <div className="face front">
-                          <img src={front} alt={k === 0 ? 'Couverture' : `Page ${2 * k + 1}`} draggable={false} />
-                          <span className="shade" />
-                        </div>
-                        <div className="face back">
-                          {back ? <img src={back} alt={`Page ${2 * k + 2}`} draggable={false} /> : <div className="back-cover"><span className="li-flat small"><b>Life</b>invader</span></div>}
-                          <span className="shade" />
-                        </div>
+                      <div key={k} className={`sheet${flipped ? ' flipped' : ''}`} style={{ zIndex: zi }}>
+                        <Face src={front} alt={k === 0 ? 'Couverture' : `Page ${2 * k + 1}`} side="front" />
+                        <Face src={back} alt={`Page ${2 * k + 2}`} side="back" />
                       </div>
                     )
                   })}
                 </div>
-              )}
-            </div>
-            <button className="mag-nav" onClick={() => go(1)} disabled={leaf === n} aria-label="Page suivante"><CaretRight size={28} /></button>
+              </div>
+            )}
           </div>
-          <div className="mag-thumbs">
-            {pages.map((u, i) => {
-              const target = i === 0 ? 0 : Math.min(n, Math.floor((i + 1) / 2))
-              return <button key={i} className={target === leaf ? 'on' : ''} onClick={() => go(target - leaf)} aria-label={`Page ${i + 1}`}><img src={u} alt="" loading="lazy" /></button>
-            })}
-          </div>
-          {leaf === 0 && <p className="book-hint">Touche la couverture pour ouvrir le magazine</p>}
+          <p className="book-hint">
+            {zoomed
+              ? 'Glisse pour te déplacer · double-clic ou Échap pour revenir'
+              : leaf === 0 ? 'Touche la couverture pour ouvrir · double-clic ou molette pour zoomer' : 'Touche un côté ou glisse pour tourner les pages · double-clic ou molette pour zoomer'}
+          </p>
         </>
       )}
     </div>

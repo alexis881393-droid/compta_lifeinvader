@@ -186,7 +186,7 @@ function PagesEditor({ pages, onChange }) {
           <input type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = '' }} />
         </label>
       </div>
-      <p className="hint-line">La couverture ci-dessus est la première page. Ensuite chaque image est une page, affichées deux par deux comme un vrai magazine. Sélectionne ou glisse plusieurs images d'un coup, et utilise les flèches pour changer l'ordre.</p>
+      <p className="hint-line">Format des pages : A4 portrait, 1240 × 1754 px (ratio 1:1,414), comme la couverture. Une image d'un autre format n'est pas coupée, mais des bords flous la complètent. La couverture ci-dessus est la première page, puis chaque image est une page, affichées deux par deux. Sélectionne ou glisse plusieurs images d'un coup, et utilise les flèches pour changer l'ordre.</p>
     </div>
   )
 }
