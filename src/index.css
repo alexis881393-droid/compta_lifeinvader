@@ -1488,3 +1488,9 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 /* Barres de defilement masquees partout (compta et tablette), le defilement reste actif */
 html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* Bouton Life Cast : copie le lien de la video */
+.ltv-cast { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--gloss); color: #fff; font: 700 15px var(--font); cursor: pointer; white-space: nowrap; box-shadow: 0 8px 22px #e3121a59, inset 0 1px 0 #ffffff55; transition: transform 0.2s var(--ease), filter 0.2s; }
+.ltv-cast:hover { transform: translateY(-1px); filter: brightness(1.1); }
+.ltv-cast:active { transform: scale(0.97); }
+.ltv-cast.ok { background: linear-gradient(180deg, #3ddc84, #16a34a); box-shadow: 0 8px 22px #16a34a59, inset 0 1px 0 #ffffff55; }
+.ltv-cast.ko { background: #3a3a40; box-shadow: none; }

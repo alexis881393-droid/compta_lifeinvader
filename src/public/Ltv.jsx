@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Play, CaretDown, CaretLeft, CaretRight, SpeakerHigh, SpeakerSlash, X, FilmSlate, SkipBack, SkipForward } from '@phosphor-icons/react'
+import { Play, CaretDown, CaretLeft, CaretRight, SpeakerHigh, SpeakerSlash, X, FilmSlate, SkipBack, SkipForward, Broadcast, Check } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { LTV_CATS, ltvCat, ytEmbed, ytThumb, ytCommand } from '../lib/ltv'
 
@@ -158,8 +158,29 @@ function Tile({ s, onHover, onPlay }) {
 }
 
 /* Lecteur plein ecran : lecteur YouTube complet (on peut passer les pubs s'il y en a) */
+// Copie un texte, meme dans un navigateur sans acces au presse-papier moderne
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true } catch {
+    const a = document.createElement('textarea')
+    a.value = t
+    a.style.cssText = 'position:fixed;opacity:0'
+    document.body.appendChild(a)
+    a.select()
+    let ok = false
+    try { ok = document.execCommand('copy') } catch { ok = false }
+    a.remove()
+    return ok
+  }
+}
+
 export function Player({ s, index, onIndex, onClose }) {
   const ep = s.episodes[index]
+  const [cast, setCast] = useState(null)
+  async function lifeCast() {
+    const ok = await copyText(`https://www.youtube.com/watch?v=${ep.youtube}`)
+    setCast(ok ? 'ok' : 'ko')
+    setTimeout(() => setCast(null), 2000)
+  }
   useEffect(() => {
     const k = (e) => {
       if (e.key === 'Escape') onClose()
@@ -173,6 +194,10 @@ export function Player({ s, index, onIndex, onClose }) {
         <button className="ltv-round" onClick={onClose} aria-label="Fermer"><X size={20} weight="bold" /></button>
         <img className="ltv-player-logo" src="/brand/li-ltv.png" alt="LTV+" draggable={false} />
         <div><small>{s.title}</small><strong>{s.episodes.length > 1 ? `Épisode ${index + 1} · ` : ''}{ep.title}</strong></div>
+        <button className={`ltv-cast${cast ? ` ${cast}` : ''}`} onClick={lifeCast} title="Copier le lien de la vidéo">
+          {cast === 'ok' ? <Check size={18} weight="bold" /> : <Broadcast size={18} weight="bold" />}
+          {cast === 'ok' ? 'Lien copié' : cast === 'ko' ? 'Copie impossible' : 'Life Cast'}
+        </button>
         {s.episodes.length > 1 && (
           <div className="ltv-player-nav">
             <button className="ltv-round" onClick={() => onIndex(index - 1)} disabled={index === 0} aria-label="Épisode précédent"><SkipBack size={18} weight="fill" /></button>
