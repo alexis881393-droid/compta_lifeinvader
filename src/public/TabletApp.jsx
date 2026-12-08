@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  House, Newspaper, BookOpenText, BookmarkSimple, UserCircle, SignOut, MagnifyingGlass, ArrowsClockwise,
-  ArrowLeft, MagnifyingGlassPlus, MagnifyingGlassMinus, TextAa, Clock, CalendarCheck, Receipt, LockKey, Check, X, Sparkle, Smiley,
+  House, BookOpenText, BookmarkSimple, UserCircle, SignOut, MagnifyingGlass, ArrowsClockwise,
+  ArrowLeft, MagnifyingGlassPlus, MagnifyingGlassMinus, CalendarCheck, Receipt, LockKey, Check, X, Sparkle, Smiley,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/perms'
@@ -11,7 +11,6 @@ import Modal from '../components/Modal'
 const READ_KEY = 'li_pub_read'
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 const fmtLong = (d) => new Date(d).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
-const minutes = (w) => Math.max(1, Math.round((w || 0) / 200))
 const nf = (n) => Number(n || 0).toLocaleString('fr-FR')
 
 function useNow(ms = 30000) {
@@ -110,25 +109,24 @@ function Reactions({ p, onReact, down, label }) {
 
 // Carte unique du fil : vignette carree a gauche, titre et presentation a droite. Meme taille pour tout.
 function Card({ p, isNew, onOpen, onFav, onReact }) {
-  const mag = p.kind === 'magazine'
-  const thumb = p.cover_url || (mag ? p.preview?.[0] : null)
+  const thumb = p.cover_url || p.preview?.[0]
   return (
-    <article className={`pcard${mag ? ' is-mag' : ''}`} onClick={() => onOpen(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(p)}>
+    <article className="pcard is-mag" onClick={() => onOpen(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(p)}>
       <div className="pcard-thumb" style={thumb ? { backgroundImage: `url(${thumb})` } : undefined}>
-        {!thumb && <span className="pcard-ph">{mag ? <BookOpenText size={34} weight="duotone" /> : <Newspaper size={34} weight="duotone" />}</span>}
-        {mag && <span className="m-spine" />}
+        {!thumb && <span className="pcard-ph"><BookOpenText size={34} weight="duotone" /></span>}
+        <span className="m-spine" />
         {isNew && <span className="new-dot">Nouveau</span>}
       </div>
       <div className="pcard-body">
         <div className="pcard-top">
-          <span className={`kind-pill ${mag ? 'mag' : 'art'}`}>{mag ? <><BookOpenText size={13} weight="bold" /> Magazine</> : <><Newspaper size={13} weight="bold" /> Article</>}</span>
+          <span className="kind-pill mag"><BookOpenText size={13} weight="bold" /> Magazine</span>
           <FavBtn p={p} onFav={onFav} />
         </div>
         <h3>{p.title}</h3>
         {p.summary && <p>{p.summary}</p>}
         <div className="pcard-foot">
           <div className="a-meta">
-            {mag ? <span>{p.page_count} pages</span> : <><span>{p.author ?? 'La rédaction'}</span><span><Clock size={14} /> {minutes(p.words)} min</span></>}
+            <span>{p.page_count} pages</span>
             <span>{fmtDate(p.published_at)}</span>
           </div>
           <Reactions p={p} onReact={onReact} />
@@ -149,50 +147,6 @@ function Empty({ icon: Ico, title, text }) {
 }
 
 /* ---------- Lecteurs plein ecran ---------- */
-function ArticleReader({ pub, onClose, onFav, onReact }) {
-  const [size, setSize] = useState(() => Number(localStorage.getItem('li_font') || 18))
-  const [prog, setProg] = useState(0)
-  const box = useRef(null)
-  useEffect(() => { localStorage.setItem('li_font', size) }, [size])
-  useEffect(() => {
-    const h = (e) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', h)
-    return () => document.removeEventListener('keydown', h)
-  }, [onClose])
-  const onScroll = () => {
-    const el = box.current
-    setProg(el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight))
-  }
-  return (
-    <div className="reader-sheet" role="dialog" aria-label={pub.title}>
-      <div className="reader-top">
-        <button className="r-btn" onClick={onClose}><ArrowLeft size={20} /> Fermer</button>
-        <div className="reader-tools">
-          <button className="r-btn icon" onClick={() => setSize((s) => Math.max(15, s - 1))} aria-label="Réduire le texte"><TextAa size={16} /></button>
-          <button className="r-btn icon" onClick={() => setSize((s) => Math.min(24, s + 1))} aria-label="Agrandir le texte"><TextAa size={22} /></button>
-          <FavBtn p={pub} onFav={onFav} />
-        </div>
-        <span className="reader-prog" style={{ transform: `scaleX(${prog})` }} />
-      </div>
-      <div className="reader-scroll" ref={box} onScroll={onScroll}>
-        {pub.cover_url && <div className="reader-hero" style={{ backgroundImage: `url(${pub.cover_url})` }} />}
-        <article className="reader-doc" style={{ '--fs': `${size}px` }}>
-          <span className="kind-pill art"><Newspaper size={13} weight="bold" /> Article</span>
-          <h1>{pub.title}</h1>
-          {pub.summary && <p className="reader-lead">{pub.summary}</p>}
-          <p className="reader-meta">Par {pub.author ?? 'la rédaction'} · {fmtDate(pub.published_at)} · {minutes(pub.body.split(/\s+/).length)} min de lecture</p>
-          <div className="reader-text">{pub.body.split(/\n\s*\n/).filter(Boolean).map((t, i) => <p key={i}>{t}</p>)}</div>
-          <div className="reader-end">
-            <p className="reader-ask">Qu'en as-tu pensé ?</p>
-            <Reactions p={pub} onReact={onReact} label="Réagir à l'article" />
-            <span className="li-flat small"><b>Life</b>invader</span>
-          </div>
-        </article>
-      </div>
-    </div>
-  )
-}
-
 // Format des pages : A4 portrait (210 x 297 mm), ratio 1:1,414
 const A4 = Math.SQRT2
 
@@ -456,33 +410,18 @@ function Sponsored({ ads }) {
   )
 }
 
-const FILTERS = [
-  { key: 'all', label: 'Tout' },
-  { key: 'article', label: 'Articles', icon: Newspaper },
-  { key: 'magazine', label: 'Magazines', icon: BookOpenText },
-]
-
 function Feed({ feed, q, saved, isNew, onOpen, onFav, onReact }) {
-  const [filter, setFilter] = useState('all')
   const items = feed && feed.filter((p) =>
-    (!saved || p.fav) && (filter === 'all' || p.kind === filter) &&
-    (!q || `${p.title} ${p.summary} ${p.author ?? ''}`.toLowerCase().includes(q.toLowerCase())))
+    (!saved || p.fav) && (!q || `${p.title} ${p.summary}`.toLowerCase().includes(q.toLowerCase())))
   return (
     <div className="feed-col">
-      <div className="chips">
-        {FILTERS.map(({ key, label, icon: Ico }) => (
-          <button key={key} className={`chip${filter === key ? ' on' : ''}`} onClick={() => setFilter(key)}>
-            {Ico && <Ico size={16} weight={filter === key ? 'fill' : 'regular'} />} {label}
-            {feed && <i>{feed.filter((p) => (!saved || p.fav) && (key === 'all' || p.kind === key)).length}</i>}
-          </button>
-        ))}
-      </div>
+      <h2 className="sec-title feed-head">{saved ? 'Mes magazines favoris' : 'Les magazines'}{items && <i>{items.length}</i>}</h2>
       {!feed && <div className="feed-list">{[0, 1, 2, 3].map((i) => <div key={i} className="pcard skeleton" />)}</div>}
       {items && !items.length && (q
         ? <Empty icon={MagnifyingGlass} title="Aucun résultat" text={`Rien ne correspond à « ${q} ».`} />
         : saved
-          ? <Empty icon={BookmarkSimple} title="Aucun favori" text="Touche le marque-page sur un article ou un magazine pour le retrouver ici." />
-          : <Empty icon={Sparkle} title="Rien de publié pour l'instant" text="La rédaction prépare les prochains sujets. Tu seras le premier à les lire ici." />)}
+          ? <Empty icon={BookmarkSimple} title="Aucun favori" text="Touche le marque-page sur un magazine pour le retrouver ici." />
+          : <Empty icon={Sparkle} title="Aucun magazine pour l'instant" text="La rédaction prépare le prochain numéro. Tu seras le premier à le lire ici." />)}
       <div className="feed-list">
         {items?.map((p) => <Card key={p.id} p={p} isNew={isNew(p)} onOpen={onOpen} onFav={onFav} onReact={onReact} />)}
       </div>
@@ -615,7 +554,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
     ])
     setSpin(false)
     if (f.error) return onExpired()
-    setFeed(f.data)
+    setFeed((f.data ?? []).filter((p) => p.kind === 'magazine'))
     setSide(s.data ?? { ads: [], influencers: [] })
   }, [token, onExpired])
   useEffect(() => { load() }, [load])
@@ -686,7 +625,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
           {tab !== 'profile' && (
             <div className="app-search">
               <MagnifyingGlass size={18} />
-              <input placeholder="Rechercher un article, un magazine" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input placeholder="Rechercher un magazine" value={q} onChange={(e) => setQ(e.target.value)} />
               {q && <button onClick={() => setQ('')} aria-label="Effacer"><X size={16} /></button>}
             </div>
           )}
@@ -706,7 +645,6 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
         </main>
       </div>
 
-      {open?.kind === 'article' && <ArticleReader pub={open} onClose={close} onFav={toggleFav} onReact={react} />}
       {open?.kind === 'magazine' && <MagazineReader pub={open} onClose={close} onFav={toggleFav} onReact={react} />}
 
       {infl && (

@@ -1037,3 +1037,5 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .book { filter: drop-shadow(0 0 22px #00000080); }
 .face.fill img { object-fit: cover; object-position: center; }
 .face img { position: absolute; inset: 0; }
+.feed-head { display: flex; align-items: center; gap: 10px; margin: 0; }
+.feed-head i { font-style: normal; font-size: 13px; font-weight: 500; padding: 2px 9px; border-radius: 999px; background: #ffffff14; color: var(--mute); }

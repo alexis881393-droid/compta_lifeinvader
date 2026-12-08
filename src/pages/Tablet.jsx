@@ -275,27 +275,26 @@ function Publications({ token }) {
   useEffect(() => { load() }, [load])
 
   if (err) return <p className="msg">{`Erreur : ${err}. As-tu lancé supabase/tablette.sql ?`}</p>
-  const shown = (list ?? []).filter((p) => filter === 'all' || p.status === filter || p.kind === filter)
+  const shown = (list ?? []).filter((p) => p.kind === 'magazine' && (filter === 'all' || p.status === filter))
 
   return (
     <>
       <div className="filters">
         <div className="chips">
-          {[['all', 'Tout'], ['published', 'Publiés'], ['draft', 'Brouillons'], ['article', 'Articles'], ['magazine', 'Magazines']].map(([k, l]) => (
+          {[['all', 'Tous'], ['published', 'Publiés'], ['draft', 'Brouillons']].map(([k, l]) => (
             <button key={k} className={`chip-btn${filter === k ? ' on' : ''}`} onClick={() => setFilter(k)}>{l}</button>
           ))}
         </div>
         <div className="row">
-          <button className="btn" onClick={() => setEdit({ kind: 'article' })}><Newspaper size={18} /> Nouvel article</button>
-          <button className="btn ghost" onClick={() => setEdit({ kind: 'magazine' })}><BookOpenText size={18} /> Nouveau magazine</button>
+          <button className="btn" onClick={() => setEdit({ kind: 'magazine' })}><BookOpenText size={18} /> Nouveau magazine</button>
         </div>
       </div>
 
       {list && shown.length === 0 && (
         <div className="empty">
-          <span className="tile big"><Newspaper size={26} weight="duotone" /></span>
+          <span className="tile big"><BookOpenText size={26} weight="duotone" /></span>
           <strong>Rien à afficher</strong>
-          <p>Écris un article ou monte un magazine. Il n'apparaît sur la tablette qu'une fois publié.</p>
+          <p>Monte un magazine page par page. Il n'apparaît sur la tablette qu'une fois publié.</p>
         </div>
       )}
 
@@ -329,11 +328,11 @@ export default function Tablet() {
       <header className="page-title">
         <span className="kicker">Tablette publique</span>
         <h1>Abonnés et publications</h1>
-        <p className="sub">Valide les paiements des abonnés et publie les articles et magazines qu'ils liront sur leur tablette.</p>
+        <p className="sub">Valide les paiements des abonnés et publie les magazines qu'ils liront sur leur tablette.</p>
       </header>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'subs'} className={tab === 'subs' ? 'on' : ''} onClick={() => setTab('subs')}><UserCirclePlus size={18} /> Abonnés</button>
-        <button role="tab" aria-selected={tab === 'pubs'} className={tab === 'pubs' ? 'on' : ''} onClick={() => setTab('pubs')}><Newspaper size={18} /> Articles et magazines</button>
+        <button role="tab" aria-selected={tab === 'pubs'} className={tab === 'pubs' ? 'on' : ''} onClick={() => setTab('pubs')}><BookOpenText size={18} /> Magazines</button>
         <button role="tab" aria-selected={tab === 'infl'} className={tab === 'infl' ? 'on' : ''} onClick={() => setTab('infl')}><Star size={18} /> Influenceurs</button>
         <button role="tab" aria-selected={tab === 'ads'} className={tab === 'ads' ? 'on' : ''} onClick={() => setTab('ads')}><Megaphone size={18} /> Publicités</button>
       </div>

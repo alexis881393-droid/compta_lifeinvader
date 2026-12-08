@@ -43,7 +43,7 @@ function Auth({ onEnter }) {
         <Logo size="xl" />
         <p className="tagline">It's not news, it's your life!</p>
         <h1>Toute l'actu de la ville, sur ta tablette.</h1>
-        <p className="sub">Articles exclusifs et magazines de la rédaction Lifeinvader.{info?.price != null && ` Abonnement : ${money(info.price)} par semaine.`}</p>
+        <p className="sub">Les magazines exclusifs de la rédaction Lifeinvader.{info?.price != null && ` Abonnement : ${money(info.price)} par semaine.`}</p>
       </section>
       <form className="login pub-form" onSubmit={submit}>
         <div className="seg">
@@ -79,8 +79,8 @@ function Pending({ user, onRefresh, onLogout }) {
           {user.suspended
             ? 'Ton accès à la tablette a été suspendu. Contacte Lifeinvader pour régulariser ta situation.'
             : expired
-              ? `Il a pris fin le ${fmtDate(user.sub_until)}. Renouvelle ta semaine auprès de Lifeinvader pour retrouver les articles et magazines.`
-              : 'Ton compte est créé. Pour lire les articles et magazines, contacte Lifeinvader et règle ta semaine d\'abonnement.'}
+              ? `Il a pris fin le ${fmtDate(user.sub_until)}. Renouvelle ta semaine auprès de Lifeinvader pour retrouver les magazines.`
+              : 'Ton compte est créé. Pour lire les magazines, contacte Lifeinvader et règle ta semaine d\'abonnement.'}
         </p>
         {!user.suspended && (
           <div className="price-tag">
