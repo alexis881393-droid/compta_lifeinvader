@@ -622,7 +622,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
   return (
     <div className="tab-app">
       <nav className="rail" aria-label="Navigation">
-        <button className="rail-logo" onClick={() => setTab('home')} aria-label="Accueil"><span>L</span></button>
+        <button className="rail-logo" onClick={() => setTab('home')} aria-label="Lifeinvader"><img src="/brand/li-logo.png" alt="Lifeinvader" draggable={false} /></button>
         <div className="rail-items">
           {TABS.map(({ key, label, icon: Ico }) => (
             <button key={key} className={`rail-btn${tab === key ? ' on' : ''}${key === 'home' ? ' brand' : ''}`} onClick={() => { setTab(key); setQ('') }} aria-current={tab === key ? 'page' : undefined} aria-label={label}>

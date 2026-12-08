@@ -1071,3 +1071,7 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .rail-btn.brand.on { background: transparent; box-shadow: none; }
 .rail-btn.brand.on img { filter: drop-shadow(0 6px 14px #e3121a80); opacity: 1; }
 @media (max-width: 820px) { .rail-btn.brand img { width: 46px; } }
+.rail-logo { width: 68px; height: auto; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; display: grid; transition: transform 0.25s var(--ease), filter 0.25s var(--ease); }
+.rail-logo img { width: 100%; height: auto; display: block; filter: drop-shadow(0 8px 16px #e3121a66); }
+.rail-logo:hover { transform: scale(1.05); }
+.rail-logo:active { transform: scale(0.96); }
