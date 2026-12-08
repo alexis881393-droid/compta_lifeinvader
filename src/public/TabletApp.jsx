@@ -776,6 +776,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
 
   return (
     <div className="tab-app">
+      <div className="li-fond" aria-hidden="true"><i /><i /></div>
       <nav className="rail" aria-label="Navigation">
         <button className="rail-logo" onClick={() => setTab('news')} aria-label="Lifeinvader"><img src="/brand/li-logo.png" alt="Lifeinvader" draggable={false} /></button>
         <div className="rail-items">
