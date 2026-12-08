@@ -1484,3 +1484,7 @@ select:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 3px #e
 .news-card.metal { min-height: 200px; align-items: stretch; }
 .news-card.metal .news-media { min-height: 0; height: auto; align-self: stretch; }
 .news-media.mag img { inset: 6% 6%; width: 88%; height: 88%; }
+
+/* Barres de defilement masquees partout (compta et tablette), le defilement reste actif */
+html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
