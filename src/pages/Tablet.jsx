@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { MagnifyingGlass, Copy, Check, Newspaper, BookOpenText, UserCirclePlus, CurrencyDollar, Hourglass, ArrowUp, ArrowDown, Trash, UploadSimple, Star, Megaphone, Crop, Plus } from '@phosphor-icons/react'
+import { MagnifyingGlass, Copy, Check, Newspaper, BookOpenText, UserCirclePlus, CurrencyDollar, Hourglass, ArrowUp, ArrowDown, Trash, UploadSimple, Star, Megaphone, Crop } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
@@ -9,6 +9,7 @@ import ImageDrop from '../components/ImageDrop'
 import { useCropper, urlToFile, A4 } from '../components/Cropper'
 import { Influencers, Ads } from './tablet/Promo'
 import Announcements from './tablet/Announcements'
+import { UNIVERSES, universeOf } from '../lib/universes'
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 const fmtDateTime = (d) => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -211,10 +212,10 @@ function PagesEditor({ pages, onChange }) {
   )
 }
 
-function Editor({ pub, token, cats, onClose, onDone }) {
+function Editor({ pub, token, onClose, onDone }) {
   const [f, setF] = useState({
     title: pub.title ?? '', summary: pub.summary ?? '', cover: pub.cover_url ?? '',
-    body: pub.body ?? '', pages: pub.pages ?? [], category: pub.category_id ?? '',
+    body: pub.body ?? '', pages: pub.pages ?? [], universe: pub.universe ?? '',
   })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -229,9 +230,9 @@ function Editor({ pub, token, cats, onClose, onDone }) {
       p_cover: f.cover || null, p_body: f.body, p_pages: f.pages, p_status: status,
     })
     if (error) { setBusy(false); return setErr(error.message === 'titre_requis' ? 'Ajoute un titre.' : error.message) }
-    if (cats && String(f.category) !== String(pub.category_id ?? '')) {
-      const r = await supabase.rpc('publication_set_category', { p_token: token, p_id: id, p_category: f.category ? Number(f.category) : null })
-      if (r.error) { setBusy(false); return setErr(r.error.message.includes('publication_set_category') ? 'Installe supabase/categories.sql pour utiliser les catégories.' : r.error.message) }
+    if ((f.universe || '') !== (pub.universe || '')) {
+      const r = await supabase.rpc('publication_set_universe', { p_token: token, p_id: id, p_universe: f.universe || null })
+      if (r.error) { setBusy(false); return setErr(r.error.message.includes('publication_set_universe') ? 'Installe supabase/univers.sql dans Supabase pour ranger les magazines par univers.' : r.error.message) }
     }
     setBusy(false)
     onDone()
@@ -246,13 +247,19 @@ function Editor({ pub, token, cats, onClose, onDone }) {
     <Modal title={`${pub.id ? 'Modifier' : 'Nouveau'} ${isMag ? 'magazine' : 'article'}`} onClose={onClose} wide>
       <div className="form">
         <label>Titre<input value={f.title} onChange={set('title')} placeholder={isMag ? 'Ex : Lifeinvader Mag, édition de décembre' : 'Ex : Le maire répond à nos questions'} autoFocus /></label>
-        {cats && (
-          <label>Catégorie
-            <select value={f.category} onChange={set('category')}>
-              <option value="">Sans catégorie</option>
-              {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>
+        {isMag && (
+          <>
+            <label>Univers du magazine</label>
+            <div className="univ-pick" role="radiogroup" aria-label="Univers">
+              {UNIVERSES.map((u) => (
+                <button key={u.key} type="button" role="radio" aria-checked={f.universe === u.key} className={f.universe === u.key ? 'on' : ''}
+                  style={{ '--c': u.color }} onClick={() => setF((s) => ({ ...s, universe: s.universe === u.key ? '' : u.key }))} title={u.label}>
+                  <img src={u.icon} alt={u.label} draggable={false} />
+                </button>
+              ))}
+            </div>
+            {!f.universe && <p className="hint-line">Choisis un univers : sans univers, le magazine n'apparaît que dans la recherche et sur l'accueil.</p>}
+          </>
         )}
         <label>Chapeau (court résumé affiché sur la tablette)<textarea rows={2} value={f.summary} onChange={set('summary')} /></label>
         <label>{isMag ? 'Couverture du magazine (première page)' : 'Image de couverture'}</label>
@@ -274,57 +281,12 @@ function Editor({ pub, token, cats, onClose, onDone }) {
   )
 }
 
-const CAT_COLORS = ['#e3121a', '#ff7a1a', '#f5c400', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899', '#a3a3a3']
-
-function CategoryForm({ cat, token, onClose, onDone }) {
-  const [name, setName] = useState(cat.name ?? '')
-  const [color, setColor] = useState(cat.color ?? CAT_COLORS[0])
-  const [err, setErr] = useState('')
-  async function save(e) {
-    e.preventDefault()
-    const { error } = await supabase.rpc('category_save', { p_token: token, p_id: cat.id ?? null, p_name: name, p_color: color, p_position: cat.position ?? null })
-    if (error) return setErr(error.message === 'categorie_existe' ? 'Cette catégorie existe déjà.' : error.message === 'nom_requis' ? 'Donne un nom.' : error.message)
-    onDone()
-  }
-  async function del() {
-    if (!confirm(`Supprimer la catégorie « ${cat.name} » ? Les magazines concernés passent en « Sans catégorie ».`)) return
-    const { error } = await supabase.rpc('category_delete', { p_token: token, p_id: cat.id })
-    if (error) return setErr(error.message)
-    onDone()
-  }
-  return (
-    <Modal title={cat.id ? 'Modifier la catégorie' : 'Nouvelle catégorie'} onClose={onClose}>
-      <form className="form" onSubmit={save}>
-        <label>Nom<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex : Tuning, People, Mode…" required autoFocus /></label>
-        <label>Couleur</label>
-        <div className="cat-colors">
-          {CAT_COLORS.map((c) => <button type="button" key={c} className={color === c ? 'on' : ''} style={{ background: c }} onClick={() => setColor(c)} aria-label={c} />)}
-        </div>
-        <div className="cat-preview"><span className="cat-chip" style={{ '--c': color }}>{name || 'Aperçu'}</span></div>
-        {err && <p className="msg">{err}</p>}
-        <div className="editor-actions">
-          {cat.id && <button type="button" className="btn danger" onClick={del}>Supprimer</button>}
-          <span className="grow" />
-          <button className="btn">Enregistrer</button>
-        </div>
-      </form>
-    </Modal>
-  )
-}
-
 function Publications({ token }) {
   const [list, setList] = useState(null)
   const [err, setErr] = useState('')
   const [filter, setFilter] = useState('all')
-  const [catFilter, setCatFilter] = useState('all')
+  const [uniFilter, setUniFilter] = useState('all')
   const [edit, setEdit] = useState(null)
-  const [cats, setCats] = useState(null)
-  const [catEdit, setCatEdit] = useState(null)
-  const loadCats = useCallback(async () => {
-    const { data, error } = await supabase.rpc('category_list', { p_token: token })
-    setCats(error ? null : data ?? [])
-  }, [token])
-  useEffect(() => { loadCats() }, [loadCats])
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('publication_list', { p_token: token })
@@ -335,28 +297,19 @@ function Publications({ token }) {
 
   if (err) return <p className="msg">{`Erreur : ${err}. As-tu lancé supabase/tablette.sql ?`}</p>
   const shown = (list ?? []).filter((p) => p.kind === 'magazine' && (filter === 'all' || p.status === filter) &&
-    (catFilter === 'all' || (catFilter === 'none' ? !p.category_id : String(p.category_id) === String(catFilter))))
-  const catOf = (id) => cats?.find((c) => c.id === id)
+    (uniFilter === 'all' || (uniFilter === 'none' ? !p.universe : p.universe === uniFilter)))
+  const count = (k) => (list ?? []).filter((p) => p.kind === 'magazine' && (k === 'none' ? !p.universe : p.universe === k)).length
 
   return (
     <>
-      <section className="cat-panel">
-        <div className="cat-panel-head">
-          <strong>Catégories</strong>
-          <span className="sub-inline">Elles servent de filtres sur la tablette.</span>
-        </div>
-        {cats === null ? (
-          <p className="msg" style={{ margin: 0 }}>Installe <b>supabase/categories.sql</b> dans Supabase pour créer des catégories.</p>
-        ) : (
-          <div className="cat-list">
-            {cats.map((c) => (
-              <button key={c.id} className="cat-chip" style={{ '--c': c.color }} onClick={() => setCatEdit(c)} title="Modifier">
-                {c.name}<i>{c.count}</i>
-              </button>
-            ))}
-            <button className="cat-add" onClick={() => setCatEdit({})}><Plus size={16} /> Nouvelle catégorie</button>
-          </div>
-        )}
+      <section className="univ-panel">
+        <button className={`univ-chip all${uniFilter === 'all' ? ' on' : ''}`} onClick={() => setUniFilter('all')}>Tous<i>{(list ?? []).filter((p) => p.kind === 'magazine').length}</i></button>
+        {UNIVERSES.map((u) => (
+          <button key={u.key} className={`univ-chip${uniFilter === u.key ? ' on' : ''}`} style={{ '--c': u.color }} onClick={() => setUniFilter(u.key)} title={u.label}>
+            <img src={u.icon} alt={u.label} draggable={false} /><i>{count(u.key)}</i>
+          </button>
+        ))}
+        {count('none') > 0 && <button className={`univ-chip all${uniFilter === 'none' ? ' on' : ''}`} onClick={() => setUniFilter('none')}>Sans univers<i>{count('none')}</i></button>}
       </section>
 
       <div className="filters">
@@ -364,13 +317,6 @@ function Publications({ token }) {
           {[['all', 'Tous'], ['published', 'Publiés'], ['draft', 'Brouillons']].map(([k, l]) => (
             <button key={k} className={`chip-btn${filter === k ? ' on' : ''}`} onClick={() => setFilter(k)}>{l}</button>
           ))}
-          {cats?.length > 0 && (
-            <select className="cat-select" value={catFilter} onChange={(e) => setCatFilter(e.target.value)} aria-label="Filtrer par catégorie">
-              <option value="all">Toutes les catégories</option>
-              {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              <option value="none">Sans catégorie</option>
-            </select>
-          )}
         </div>
         <div className="row">
           <button className="btn" onClick={() => setEdit({ kind: 'magazine' })}><BookOpenText size={18} /> Nouveau magazine</button>
@@ -395,7 +341,7 @@ function Publications({ token }) {
             <div className="pub-body">
               <div className="row" style={{ gap: 6 }}>
                 <span className={`tag ${p.status === 'published' ? 'ok' : 'wait'}`}>{p.status === 'published' ? 'Publié' : 'Brouillon'}</span>
-                {catOf(p.category_id) && <span className="cat-chip small" style={{ '--c': catOf(p.category_id).color }}>{catOf(p.category_id).name}</span>}
+                {universeOf(p.universe) && <span className="cat-chip small" style={{ '--c': universeOf(p.universe).color }}>{universeOf(p.universe).label}</span>}
               </div>
               <strong>{p.title}</strong>
               {p.summary && <p>{p.summary}</p>}
@@ -405,8 +351,7 @@ function Publications({ token }) {
         ))}
       </div>
 
-      {edit && <Editor pub={edit} token={token} cats={cats} onClose={() => setEdit(null)} onDone={() => { setEdit(null); load(); loadCats() }} />}
-      {catEdit && <CategoryForm cat={catEdit} token={token} onClose={() => setCatEdit(null)} onDone={() => { setCatEdit(null); loadCats(); load() }} />}
+      {edit && <Editor pub={edit} token={token} onClose={() => setEdit(null)} onDone={() => { setEdit(null); load() }} />}
     </>
   )
 }
