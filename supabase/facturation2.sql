@@ -17,6 +17,8 @@ alter table public.invoices add column if not exists deleted_by bigint reference
 alter table public.invoices add column if not exists delete_reason text;
 -- facture a plusieurs services : les lignes creees ensemble partagent le meme numero
 alter table public.invoices add column if not exists batch uuid;
+-- nombre de fois que le service est vendu sur la ligne (qty = tranches d'abonnes x nombre)
+alter table public.invoices add column if not exists count int not null default 1;
 create index if not exists invoices_batch_idx on public.invoices (batch);
 
 update public.invoices set members = array[member_id] where member_id is not null and members = '{}';
@@ -103,7 +105,7 @@ language sql stable security definer set search_path = public as $$
                          from unnest(i.members) with ordinality u(id, ord) join members m on m.id = u.id), '[]'::jsonb),
     'member', member_names(i.members),
     'partner_id', i.partner_id, 'partner', (select name from partners where id = i.partner_id),
-    'client', i.client, 'qty', i.qty, 'unit', coalesce(i.unit, i.base / greatest(i.qty, 1)),
+    'client', i.client, 'qty', i.qty, 'count', i.count, 'unit', coalesce(i.unit, i.base / greatest(i.qty, 1)),
     'per_followers', (select per_followers from services where id = i.service_id),
     'base', i.base, 'discount', i.discount, 'total', i.total, 'paid', i.paid,
     'remaining', i.total - i.paid, 'statuses', to_jsonb(i.statuses), 'status', i.status, 'done', i.done, 'done_at', i.done_at,
@@ -117,12 +119,13 @@ revoke execute on function public.invoice_json(public.invoices) from public, ano
 
 -- ---------- Creation ----------
 drop function if exists public.invoice_create(uuid, bigint, bigint, boolean, bigint, text, int);
+drop function if exists public.invoice_create(uuid, bigint, bigint[], boolean, bigint, text, int, numeric);
 
 create or replace function public.invoice_create(p_token uuid, p_service bigint, p_members bigint[], p_shared boolean,
-  p_partner bigint, p_client text, p_followers int, p_unit numeric) returns jsonb
+  p_partner bigint, p_client text, p_followers int, p_unit numeric, p_count int default 1) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a public.members; s public.services; d numeric := 0; q int := 1; v_unit numeric; b numeric; t numeric; pd numeric;
-        ids bigint[]; i public.invoices;
+        ids bigint[]; i public.invoices; v_count int := coalesce(p_count, 1);
 begin
   a := actor(p_token);
   if not has_perm(a, 'facturation') then raise exception 'interdit'; end if;
@@ -136,20 +139,22 @@ begin
     select discount into d from partners where id = p_partner and active;
     if not found then raise exception 'partenaire_introuvable'; end if;
   end if;
+  if v_count < 1 or v_count > 999 then raise exception 'quantite_invalide'; end if;
   if s.per_followers is not null then
     q := floor(coalesce(p_followers, 0)::numeric / s.per_followers);
     if q < 1 then raise exception 'abonnes_requis'; end if;
   end if;
+  q := q * v_count;
   v_unit := coalesce(p_unit, s.price);
   if v_unit < 0 then raise exception 'montant_invalide'; end if;
   b := v_unit * q;
   t := round(b * (1 - d / 100));
   pd := round(t * s.deposit_pct / 100.0);
-  insert into invoices (service_id, code, label, member_id, members, shared, partner_id, client, qty, unit, base, discount, total, paid,
+  insert into invoices (service_id, code, label, member_id, members, shared, partner_id, client, qty, count, unit, base, discount, total, paid,
                         statuses, status, done, done_at, created_by)
   values (s.id, s.code, s.name, case when coalesce(p_shared, false) then null else ids[1] end,
           case when coalesce(p_shared, false) then '{}' else ids end, coalesce(p_shared, false),
-          p_partner, coalesce(trim(p_client), ''), q, v_unit, b, d, t, pd, s.statuses, 0,
+          p_partner, coalesce(trim(p_client), ''), q, v_count, v_unit, b, d, t, pd, s.statuses, 0,
           cardinality(s.statuses) = 0 and pd >= t, case when cardinality(s.statuses) = 0 and pd >= t then now() end, a.id)
   returning * into i;
   perform ca_attribute(i.id, pd, 'facture');
@@ -169,7 +174,8 @@ begin
   if n > 1 then v_batch := gen_random_uuid(); end if;
   for it in select * from jsonb_array_elements(p_items) loop
     r := invoice_create(p_token, nullif(it ->> 'service', '')::bigint, p_members, p_shared, p_partner, p_client,
-                        nullif(it ->> 'followers', '')::int, nullif(it ->> 'unit', '')::numeric);
+                        nullif(it ->> 'followers', '')::int, nullif(it ->> 'unit', '')::numeric,
+                        coalesce(nullif(it ->> 'count', '')::int, 1));
     if v_batch is not null then
       update invoices set batch = v_batch where id = (r ->> 'id')::bigint;
       r := r || jsonb_build_object('batch', v_batch);
@@ -180,12 +186,14 @@ begin
 end $$;
 
 -- ---------- Modification (motif obligatoire) ----------
+drop function if exists public.invoice_update(uuid, bigint, bigint, bigint[], boolean, bigint, text, int, numeric, text);
+
 create or replace function public.invoice_update(p_token uuid, p_id bigint, p_service bigint, p_members bigint[], p_shared boolean,
-  p_partner bigint, p_client text, p_followers int, p_unit numeric, p_reason text) returns jsonb
+  p_partner bigint, p_client text, p_followers int, p_unit numeric, p_reason text, p_count int default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare a public.members; o public.invoices; i public.invoices; s public.services; d numeric := 0; q int := 1;
         v_unit numeric; b numeric; t numeric; pd numeric; ids bigint[]; ch jsonb := '[]'::jsonb;
-        v_statuses text[]; v_status int; v_done boolean;
+        v_statuses text[]; v_status int; v_done boolean; v_count int;
 begin
   a := actor(p_token);
   if not has_perm(a, 'facturation') then raise exception 'interdit'; end if;
@@ -205,10 +213,13 @@ begin
     select discount into d from partners where id = p_partner;
     if not found then raise exception 'partenaire_introuvable'; end if;
   end if;
+  v_count := coalesce(p_count, o.count, 1);
+  if v_count < 1 or v_count > 999 then raise exception 'quantite_invalide'; end if;
   if s.per_followers is not null then
     q := floor(coalesce(p_followers, 0)::numeric / s.per_followers);
     if q < 1 then raise exception 'abonnes_requis'; end if;
   end if;
+  q := q * v_count;
   v_unit := coalesce(p_unit, s.price);
   if v_unit < 0 then raise exception 'montant_invalide'; end if;
   b := v_unit * q;
@@ -229,7 +240,7 @@ begin
   update invoices set service_id = s.id, code = s.code, label = s.name,
     member_id = case when coalesce(p_shared, false) then null else ids[1] end,
     members = case when coalesce(p_shared, false) then '{}' else ids end, shared = coalesce(p_shared, false),
-    partner_id = p_partner, client = coalesce(trim(p_client), ''), qty = q, unit = v_unit, base = b, discount = d,
+    partner_id = p_partner, client = coalesce(trim(p_client), ''), qty = q, count = v_count, unit = v_unit, base = b, discount = d,
     total = t, paid = pd, statuses = v_statuses, status = least(v_status, greatest(cardinality(v_statuses) - 1, 0)),
     done = v_done, done_at = case when v_done then coalesce(o.done_at, now()) end, updated_at = now()
   where id = p_id returning * into i;
@@ -247,7 +258,8 @@ begin
   end if;
   if o.client is distinct from i.client then ch := ch || jsonb_build_object('field', 'Client', 'from', nullif(o.client, ''), 'to', nullif(i.client, '')); end if;
   if coalesce(o.unit, o.base / greatest(o.qty, 1)) is distinct from i.unit then ch := ch || jsonb_build_object('field', 'Prix du service', 'from', coalesce(o.unit, o.base / greatest(o.qty, 1)), 'to', i.unit); end if;
-  if o.qty is distinct from i.qty then ch := ch || jsonb_build_object('field', 'Quantité', 'from', o.qty, 'to', i.qty); end if;
+  if o.count is distinct from i.count then ch := ch || jsonb_build_object('field', 'Nombre', 'from', o.count, 'to', i.count); end if;
+  if o.qty is distinct from i.qty and o.count is not distinct from i.count then ch := ch || jsonb_build_object('field', 'Quantité', 'from', o.qty, 'to', i.qty); end if;
   if o.total is distinct from i.total then ch := ch || jsonb_build_object('field', 'Total', 'from', o.total, 'to', i.total); end if;
 
   perform ca_reattribute(i.id);
@@ -454,9 +466,9 @@ begin
 end $$;
 
 grant execute on function
-  public.invoice_create(uuid, bigint, bigint[], boolean, bigint, text, int, numeric),
+  public.invoice_create(uuid, bigint, bigint[], boolean, bigint, text, int, numeric, int),
   public.invoice_create_many(uuid, jsonb, bigint[], boolean, bigint, text),
-  public.invoice_update(uuid, bigint, bigint, bigint[], boolean, bigint, text, int, numeric, text),
+  public.invoice_update(uuid, bigint, bigint, bigint[], boolean, bigint, text, int, numeric, text, int),
   public.invoice_delete(uuid, bigint, text),
   public.invoice_list(uuid, bigint), public.invoice_deleted(uuid, bigint), public.sub_week_list(uuid, bigint),
   public.order_list(uuid), public.order_complete(uuid, bigint), public.partner_portal(text), public.compta_close(uuid),

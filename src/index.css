@@ -2109,3 +2109,11 @@ button.order-step:hover .dot { border-color: var(--red-hi); }
 .inv-table tr.inv-group td b { color: #fff; }
 .inv-table tr.inv-group svg { color: var(--red-hi); vertical-align: -2px; margin-right: 4px; }
 .inv-table tr.in-group td:first-child { box-shadow: inset 3px 0 0 #e3121a80; }
+.inv-item .inv-f.count { flex: 0 0 132px; }
+.qty-step { display: flex; align-items: stretch; height: 44px; border-radius: var(--r-sm); border: 1px solid var(--rule); background: var(--ink); overflow: hidden; }
+.qty-step:focus-within { border-color: var(--red); box-shadow: 0 0 0 3px #e3121a33; }
+.qty-step button { flex: none; width: 36px; border: 0; background: #ffffff08; color: var(--text); font: 600 18px var(--font); cursor: pointer; transition: background 0.2s, color 0.2s; }
+.qty-step button:hover:not(:disabled) { background: var(--red); color: #fff; }
+.qty-step button:disabled { opacity: 0.35; cursor: default; }
+.qty-step input:not([type='checkbox']):not([type='file']), .qty-step input:not([type='checkbox']):not([type='file']):focus { flex: 1; min-width: 0; width: auto; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0 4px; text-align: center; font-weight: 700; -moz-appearance: textfield; }
+.qty-step input::-webkit-outer-spin-button, .qty-step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }

@@ -80,20 +80,27 @@ function Amount({ q, s }) {
 }
 
 /* ---------- Saisie d'une facture (un ou plusieurs services) ---------- */
-const newItem = () => ({ key: crypto.randomUUID(), sid: '', unit: '', followers: '' })
+const newItem = () => ({ key: crypto.randomUUID(), sid: '', unit: '', followers: '', count: '1' })
 
 function ItemRow({ it, n, services, partner, onChange, onRemove }) {
   const s = services.find((x) => String(x.id) === it.sid)
-  const q = quote(s, partner, it.followers, it.unit)
+  const q = quote(s, partner, it.followers, it.unit, it.count)
   function pick(v) {
     const x = services.find((y) => String(y.id) === v)
-    onChange({ ...it, sid: v, unit: x ? String(Number(x.price)) : '', followers: '' })
+    onChange({ ...it, sid: v, unit: x ? String(Number(x.price)) : '', followers: '', count: it.count || '1' })
   }
   return (
     <div className="inv-item">
       <span className="inv-num">{n}</span>
       <label className="inv-f svc">Service<ServiceSelect services={services} value={it.sid} onChange={pick} /></label>
-      <label className="inv-f price">Prix{s?.per_followers ? ` / ${s.per_followers} abonnés` : ''}
+      <label className="inv-f count">Nombre
+        <div className="qty-step">
+          <button type="button" onClick={() => onChange({ ...it, count: String(Math.max(1, (Number(it.count) || 1) - 1)) })} disabled={(Number(it.count) || 1) <= 1} aria-label="Moins">−</button>
+          <input type="number" min="1" max="999" step="1" value={it.count} onChange={(e) => onChange({ ...it, count: e.target.value })} />
+          <button type="button" onClick={() => onChange({ ...it, count: String(Math.min(999, (Number(it.count) || 1) + 1)) })} aria-label="Plus">+</button>
+        </div>
+      </label>
+      <label className="inv-f price">Prix unitaire{s?.per_followers ? ` / ${s.per_followers} abonnés` : ''}
         <input type="number" min="0" step="1" value={it.unit} onChange={(e) => onChange({ ...it, unit: e.target.value })} placeholder="—" disabled={!s} />
       </label>
       {s?.per_followers && (
@@ -118,10 +125,12 @@ function InvoiceLine({ token, services, staff, partners, onDone }) {
   const p = partners.find((x) => String(x.id) === pid)
   const rows = items.map((it) => {
     const s = services.find((x) => String(x.id) === it.sid)
-    return { it, s, q: quote(s, p, it.followers, it.unit) }
+    return { it, s, q: quote(s, p, it.followers, it.unit, it.count) }
   })
   const filled = rows.filter((r) => r.s)
-  const itemsOk = filled.length > 0 && filled.every(({ it, s, q }) => (!s.per_followers || q?.qty > 0) && it.unit !== '' && Number(it.unit) >= 0)
+  const itemsOk = filled.length > 0 && filled.every(({ it, s, q }) => (!s.per_followers || q?.qty > 0) && it.unit !== '' && Number(it.unit) >= 0
+    && Number.isInteger(Number(it.count)) && Number(it.count) >= 1 && Number(it.count) <= 999)
+  const nb = filled.reduce((a, r) => a + (Number(r.it.count) || 1), 0)
   const ok = itemsOk && (team.shared || team.ids.length)
   const tracked = filled.some((r) => r.s.statuses?.length)
   const sum = filled.reduce((a, r) => ({ total: a.total + (r.q?.total || 0), paid: a.paid + (r.q?.paid || 0) }), { total: 0, paid: 0 })
@@ -132,7 +141,7 @@ function InvoiceLine({ token, services, staff, partners, onDone }) {
     e.preventDefault()
     if (!ok) return
     setBusy(true); setErr('')
-    const payload = filled.map(({ it, s }) => ({ service: s.id, unit: Number(it.unit), followers: s.per_followers ? Number(it.followers) : null }))
+    const payload = filled.map(({ it, s }) => ({ service: s.id, unit: Number(it.unit), followers: s.per_followers ? Number(it.followers) : null, count: Number(it.count) || 1 }))
     const { error } = await supabase.rpc('invoice_create_many', {
       p_token: token, p_items: payload, p_members: team.shared ? [] : team.ids, p_shared: team.shared,
       p_partner: p ? p.id : null, p_client: client,
@@ -168,8 +177,8 @@ function InvoiceLine({ token, services, staff, partners, onDone }) {
       <div className="inv-foot">
         <button type="button" className="btn ghost small" onClick={() => setItems((l) => [...l, newItem()])} disabled={items.length >= 20}><Plus size={16} /> Ajouter un service</button>
         <span className="grow" />
-        {filled.length > 1 && (
-          <span className="inv-sum">{filled.length} services · total <b>{money(sum.total)}</b>{sum.paid < sum.total && <> · encaissé maintenant <b>{money(sum.paid)}</b></>}</span>
+        {nb > 1 && (
+          <span className="inv-sum">{nb} services · total <b>{money(sum.total)}</b>{sum.paid < sum.total && <> · encaissé maintenant <b>{money(sum.paid)}</b></>}</span>
         )}
         <button className="btn inv-ok" disabled={!ok || busy}><Check size={18} weight="bold" /> {filled.length > 1 ? 'Valider la facture' : 'Valider'}</button>
       </div>
@@ -183,15 +192,16 @@ function InvoiceEdit({ token, inv, services, staff, partners, onClose, onSaved }
   const [sid, setSid] = useState(String(inv.service_id ?? ''))
   const [team, setTeam] = useState({ shared: inv.shared, ids: inv.shared ? [] : (inv.members ?? []).map((m) => m.id) })
   const [pid, setPid] = useState(inv.partner_id ? String(inv.partner_id) : '')
-  const [followers, setFollowers] = useState(inv.per_followers ? String(inv.qty * inv.per_followers) : '')
+  const [followers, setFollowers] = useState(inv.per_followers ? String((inv.qty / (inv.count || 1)) * inv.per_followers) : '')
   const [client, setClient] = useState(inv.client ?? '')
   const [unit, setUnit] = useState(String(Number(inv.unit)))
+  const [count, setCount] = useState(String(inv.count ?? 1))
   const [reason, setReason] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const s = services.find((x) => String(x.id) === sid)
   const p = partners.find((x) => String(x.id) === pid)
-  const q = quote(s, p, followers, unit)
+  const q = quote(s, p, followers, unit, count)
   // les membres deja sur la ligne restent choisissables meme s'ils ne sont plus dans la liste
   const people = useMemo(() => {
     const extra = (inv.members ?? []).filter((m) => !staff.some((x) => x.id === m.id))
@@ -211,7 +221,7 @@ function InvoiceEdit({ token, inv, services, staff, partners, onClose, onSaved }
     const { error } = await supabase.rpc('invoice_update', {
       p_token: token, p_id: inv.id, p_service: Number(sid), p_members: team.shared ? [] : team.ids, p_shared: team.shared,
       p_partner: pid ? Number(pid) : null, p_client: client, p_followers: s?.per_followers ? Number(followers) : null,
-      p_unit: unit === '' ? null : Number(unit), p_reason: reason,
+      p_unit: unit === '' ? null : Number(unit), p_reason: reason, p_count: Number(count) || 1,
     })
     setBusy(false)
     if (error) return setErr(errText(error))
@@ -232,7 +242,10 @@ function InvoiceEdit({ token, inv, services, staff, partners, onClose, onSaved }
           </label>
         </div>
         <div className="form-2">
-          <label>Prix du service{s?.per_followers ? ` (par ${s.per_followers} abonnés)` : ''}<input type="number" min="0" value={unit} onChange={(e) => setUnit(e.target.value)} /></label>
+          <label>Prix unitaire{s?.per_followers ? ` (par ${s.per_followers} abonnés)` : ''}<input type="number" min="0" value={unit} onChange={(e) => setUnit(e.target.value)} /></label>
+          <label>Nombre<input type="number" min="1" max="999" step="1" value={count} onChange={(e) => setCount(e.target.value)} /></label>
+        </div>
+        <div className="form-2">
           {s?.per_followers
             ? <label>Abonnés du compte<input type="number" min="0" value={followers} onChange={(e) => setFollowers(e.target.value)} /></label>
             : <label>Client<input value={client} onChange={(e) => setClient(e.target.value)} placeholder="Nom du client" /></label>}

@@ -12,9 +12,10 @@ export const gridOf = (score) => PAY_GRID.find((g) => Number(score || 0) <= g.ma
 
 // Meme calcul que invoice_create (SQL)
 // unit : prix du service saisi sur la ligne (sinon prix du catalogue)
-export function quote(service, partner, followers, unit) {
+export function quote(service, partner, followers, unit, count = 1) {
   if (!service) return null
-  const qty = service.per_followers ? Math.floor(Number(followers || 0) / service.per_followers) : 1
+  const n = Math.max(1, Math.floor(Number(count) || 1))
+  const qty = (service.per_followers ? Math.floor(Number(followers || 0) / service.per_followers) : 1) * n
   const discount = Number(partner?.discount || 0)
   const price = unit === '' || unit == null ? Number(service.price) : Number(unit)
   const base = price * qty
@@ -27,6 +28,7 @@ const ERRORS = {
   interdit: "Tu n'as pas accès à cette action.",
   service_introuvable: 'Service introuvable ou désactivé.',
   service_requis: 'Ajoute au moins un service.',
+  quantite_invalide: 'Le nombre doit être entre 1 et 999.',
   trop_de_services: '20 services maximum par facture.',
   employe_requis: 'Choisis au moins un employé ou « Tout le monde ».',
   motif_requis: 'Indique le motif.',
