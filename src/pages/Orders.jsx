@@ -78,7 +78,6 @@ export default function Orders() {
       <header className="page-title">
         <span className="kicker">Compta</span>
         <h1>Suivi des commandes</h1>
-        <p className="sub">Fais avancer chaque commande : le partenaire voit l'étape en direct sur son lien de suivi. À la validation, le solde restant entre dans les salaires et la compta de la semaine.</p>
       </header>
       {err && <p className="msg" style={{ marginBottom: 16 }}>{err}</p>}
       <div className="mini-grid">

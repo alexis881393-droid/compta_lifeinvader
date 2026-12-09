@@ -47,7 +47,6 @@ Ses projets, publications et encaissements restent enregistrés. Cette action es
       <header className="page-title">
         <span className="kicker">Direction</span>
         <h1>Équipe et accès</h1>
-        <p className="sub">Active les nouveaux comptes et choisis leur rôle.</p>
       </header>
       <div className="card">
         <table>

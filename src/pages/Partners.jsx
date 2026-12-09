@@ -75,7 +75,7 @@ function Detail({ token, p, isBoss, onEdit, onChange }) {
         <button className="btn small ghost" onClick={() => copy(`${portalUrl()}  Code : ${p.code}`, 'link')}>{done === 'link' ? <Check size={15} /> : <LinkIcon size={15} />} Lien de suivi</button>
         <button className="icon-btn" title="Nouveau code" onClick={regen}><ArrowsClockwise size={16} /></button>
       </div>
-      <p className="hint-line">Lien à donner au partenaire : <code>{portalUrl()}</code>. Il y entre son code pour voir ses factures et l'avancement de ses commandes. Réduction appliquée : <b>{p.discount} %</b>.</p>
+      <p className="hint-line">Lien de suivi : <code>{portalUrl()}</code></p>
       {p.note && <p className="pt-note">{p.note}</p>}
       <h3 className="sec-title small">En cours ({open.length})</h3>
       {!data ? <div className="skeleton" style={{ height: 60, borderRadius: 12 }} /> : !open.length ? <p className="muted">Aucune commande en cours.</p> : (
@@ -111,7 +111,6 @@ export default function Partners() {
       <header className="page-title">
         <span className="kicker">Compta</span>
         <h1>Partenaires</h1>
-        <p className="sub">Les partenaires du Life ont une réduction sur toutes leurs factures et leurs abonnements tablette. Chacun a un code unique pour suivre ses factures et ses commandes en ligne.</p>
       </header>
       {err && <p className="msg" style={{ marginBottom: 16 }}>{err}</p>}
       <div className="row" style={{ marginBottom: 18 }}>

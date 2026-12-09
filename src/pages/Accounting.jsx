@@ -47,7 +47,6 @@ export default function Accounting() {
       <header className="page-title">
         <span className="kicker">Compta</span>
         <h1>Comptabilité globale</h1>
-        <p className="sub">Chiffre d'affaires − salaires − charges = résultat. Les primes ne sont prises que sur un résultat positif, puis 50 % du reste revient à Trivium Capital Group.</p>
       </header>
       {err && <p className="msg" style={{ marginBottom: 16 }}>{err}</p>}
       <div className="filters">

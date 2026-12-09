@@ -54,7 +54,6 @@ export default function Salaries() {
       <header className="page-title">
         <span className="kicker">Compta</span>
         <h1>Salaires</h1>
-        <p className="sub">Salaire fixe selon le score social, plus une prime sur le chiffre d'affaires de chaque employé. Les primes ne sont versées que si l'entreprise est en bénéfice, et jamais au point de la mettre en négatif.</p>
       </header>
       {err && <p className="msg" style={{ marginBottom: 16 }}>{err}</p>}
       <div className="filters"><WeekPicker token={token} value={week} onChange={setWeek} /></div>

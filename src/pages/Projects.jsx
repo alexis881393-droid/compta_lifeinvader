@@ -35,7 +35,6 @@ export default function Projects() {
         <header className="page-title">
           <span className="kicker">Rédaction</span>
           <h1>Projets</h1>
-          <p className="sub">{isBoss ? 'Crée des projets et choisis qui y a accès.' : 'Les projets auxquels tu as accès.'}</p>
         </header>
         {isBoss && <button className="btn" onClick={() => setOpen(true)}><Icon name="plus" /> Nouveau projet</button>}
       </div>

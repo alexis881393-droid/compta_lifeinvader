@@ -407,7 +407,6 @@ export default function Tablet() {
       <header className="page-title">
         <span className="kicker">Tablette publique</span>
         <h1>Abonnés et publications</h1>
-        <p className="sub">Valide les paiements des abonnés et publie les magazines qu'ils liront sur leur tablette.</p>
       </header>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'subs'} className={tab === 'subs' ? 'on' : ''} onClick={() => setTab('subs')}><UserCirclePlus size={18} /> Abonnés</button>

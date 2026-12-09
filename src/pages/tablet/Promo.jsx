@@ -62,7 +62,6 @@ export function Influencers({ token }) {
   return (
     <>
       <div className="filters">
-        <p className="sub" style={{ margin: 0 }}>Les influenceurs « en vedette » s'affichent dans la colonne de gauche de la tablette.</p>
         <button className="btn" onClick={() => setEdit({})}><Plus size={18} /> Ajouter un influenceur</button>
       </div>
       {list && list.length === 0 && (
@@ -155,7 +154,6 @@ export function Ads({ token }) {
   return (
     <>
       <div className="filters">
-        <p className="sub" style={{ margin: 0 }}>Les encarts actifs s'affichent dans la colonne « Sponsorisé » à droite de la tablette.</p>
         <button className="btn" onClick={() => setEdit({})}><Plus size={18} /> Nouvel encart</button>
       </div>
       {err && <p className="msg">Impossible de charger les publicités : {err} <button className="btn small ghost" onClick={load}>Réessayer</button></p>}

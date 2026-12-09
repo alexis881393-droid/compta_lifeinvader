@@ -263,7 +263,6 @@ export default function Billing() {
       <header className="page-title">
         <span className="kicker">Compta</span>
         <h1>Facturation</h1>
-        <p className="sub">Une ligne par service vendu. À la validation, le montant entre dans le chiffre d'affaires de l'employé (ou de toute l'équipe) et dans la compta de la semaine.</p>
       </header>
       {err && <p className="msg" style={{ marginBottom: 16 }}>{err}</p>}
       <div className="tabs" role="tablist">

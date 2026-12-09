@@ -98,7 +98,6 @@ export default function Announcements({ token }) {
   return (
     <>
       <div className="filters">
-        <p className="sub" style={{ margin: 0 }}>Les annonces s'affichent sur la page d'accueil de la tablette, chacune avec son bouton.</p>
         <button className="btn" onClick={() => setEdit({})}><Plus size={18} /> Nouvelle annonce</button>
       </div>
       {err && <p className="msg">{err.includes('announcement_list') ? 'Installe d’abord supabase/annonces.sql dans Supabase (SQL Editor).' : `Erreur : ${err}`}</p>}

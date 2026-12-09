@@ -113,7 +113,6 @@ export default function Ltv({ token }) {
   return (
     <>
       <div className="filters">
-        <p className="sub" style={{ margin: 0 }}>Chaque série est une case sur LTV+ avec ses épisodes YouTube.</p>
         <button className="btn" onClick={() => setEdit({})}><Plus size={18} /> Nouvelle série</button>
       </div>
       {err && <p className="msg">{err.includes('ltv_list') ? 'Installe d’abord supabase/ltv.sql dans Supabase (SQL Editor).' : `Erreur : ${err}`}</p>}

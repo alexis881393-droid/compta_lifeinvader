@@ -38,7 +38,7 @@ function Tarifs({ token }) {
     <section className="panel">
       <header className="panel-head">
         <span className="tile"><CurrencyDollar size={20} weight="duotone" /></span>
-        <div><h2>Tarifs des bouquets</h2><p className="sub">Prix mensuels appliqués quand un employé encaisse un bouquet sur la tablette.</p></div>
+        <div><h2>Tarifs des bouquets</h2></div>
       </header>
       <form className="form" onSubmit={save}>
         <div className="bq-prices">
@@ -118,7 +118,7 @@ function Grades({ token }) {
     <section className="panel">
       <header className="panel-head">
         <span className="tile"><ShieldCheck size={20} weight="duotone" /></span>
-        <div><h2>Grades et accès</h2><p className="sub">Coche les pages que chaque grade peut ouvrir. Le grade s'attribue dans Équipe. Sans grade : À la une, Projets et Chat.</p></div>
+        <div><h2>Grades et accès</h2></div>
         <button className="btn small" onClick={add}><Plus size={16} /> Ajouter un grade</button>
       </header>
       {list && list.length === 0 && <p className="sub">Aucun grade pour l'instant. Crée par exemple « Journaliste », « Photographe », « Rédacteur en chef ».</p>}
@@ -136,7 +136,6 @@ export default function Settings() {
       <header className="page-title">
         <span className="kicker">Direction</span>
         <h1>Réglages</h1>
-        <p className="sub">Les tarifs de l'entreprise et ce que chaque grade peut voir.</p>
       </header>
       <div className="settings-grid">
         <Tarifs token={token} />

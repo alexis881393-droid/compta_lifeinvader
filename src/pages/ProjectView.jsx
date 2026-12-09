@@ -57,7 +57,6 @@ function MembersModal({ project, current, token, onClose, onDone }) {
   }
   return (
     <Modal title="Membres du projet" onClose={onClose}>
-      <p className="sub">Le patron voit toujours tous les projets. Coche les employés qui peuvent travailler ici.</p>
       <div className="member-list">
         {all.length === 0 && <p className="sub">Aucun employé actif pour le moment.</p>}
         {all.map((m) => (

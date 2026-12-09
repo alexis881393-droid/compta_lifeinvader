@@ -41,7 +41,6 @@ export default function Charges() {
       <header className="page-title">
         <span className="kicker">Compta</span>
         <h1>Charges</h1>
-        <p className="sub">Toutes les dépenses de l'entreprise. Elles sont retirées du chiffre d'affaires dans la compta globale de la semaine.</p>
       </header>
       {week === null && (
         <form className="inv-line panel charge-line" onSubmit={add}>

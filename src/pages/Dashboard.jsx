@@ -49,7 +49,6 @@ export default function Dashboard() {
       <header className="page-title">
         <span className="kicker">À la une</span>
         <h1>Les chiffres de l'entreprise</h1>
-        <p className="sub">Vue d'ensemble de Lifeinvader, mise à jour à chaque ouverture.</p>
       </header>
       <section className="figures" aria-busy={!s}>
         {!s ? (
