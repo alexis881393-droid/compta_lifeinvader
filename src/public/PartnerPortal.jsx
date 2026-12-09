@@ -47,7 +47,7 @@ export default function PartnerPortal() {
           <img src="/brand/li-logo.png" alt="Lifeinvader" className="pp-logo" />
           <h1>Espace partenaire</h1>
           <p className="sub">Entre le code fourni par Lifeinvader pour suivre tes factures et l'avancement de tes commandes.</p>
-          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="LI-XXXX-XXXX" autoFocus required />
+          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="XXXXXX" maxLength={6} autoFocus required />
           {err && <p className="msg">{err}</p>}
           <button className="btn" disabled={busy}>Accéder à mon espace <ArrowRight size={18} weight="bold" /></button>
         </form>
