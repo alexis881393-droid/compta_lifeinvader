@@ -1494,3 +1494,4 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .ltv-cast:active { transform: scale(0.97); }
 .ltv-cast.ok { background: linear-gradient(180deg, #3ddc84, #16a34a); box-shadow: 0 8px 22px #16a34a59, inset 0 1px 0 #ffffff55; }
 .ltv-cast.ko { background: #3a3a40; box-shadow: none; }
+.rail-btn.brand img[src*="li-ltv"] { width: 54px; } @media (max-width: 820px) { .rail-btn.brand img[src*="li-ltv"] { width: 40px; } }
