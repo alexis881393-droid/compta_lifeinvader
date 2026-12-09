@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Receipt, Archive, ListBullets, Check, Trash, Plus, UsersThree, Handshake, CurrencyDollar, Package, PencilSimple, ClockCounterClockwise, CaretDown, Gift, Television } from '@phosphor-icons/react'
+import { Receipt, Archive, ListBullets, Check, Trash, Plus, UsersThree, Handshake, CurrencyDollar, Package, PencilSimple, ClockCounterClockwise, CaretDown, Gift, Television, MagnifyingGlass, X } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
@@ -343,6 +343,98 @@ export function InvoiceTable({ list, onEdit, onDelete, onHistory }) {
   )
 }
 
+/* ---------- Filtres des factures ---------- */
+const STATES = [
+  { k: 'all', label: 'Toutes' },
+  { k: 'open', label: 'En cours', test: (i) => i.statuses?.length > 0 && !i.done },
+  { k: 'done', label: 'Terminées', test: (i) => i.done },
+  { k: 'due', label: 'Solde dû', test: (i) => !i.done && Number(i.remaining) > 0 },
+  { k: 'edited', label: 'Modifiées', test: (i) => i.history?.some((h) => h.action === 'modification') },
+]
+const EMPTY_F = { q: '', member: '', partner: '', service: '', state: 'all' }
+const norm = (v) => String(v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+
+export function FilteredInvoices({ list, ...table }) {
+  const [f, setF] = useState(EMPTY_F)
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target ? e.target.value : e }))
+  const opts = useMemo(() => {
+    const members = new Map(), partners = new Map(), services = new Map()
+    ;(list ?? []).forEach((i) => {
+      (i.members ?? []).forEach((m) => members.set(String(m.id), m.name))
+      if (i.partner_id) partners.set(String(i.partner_id), i.partner)
+      services.set(i.code, i.label)
+    })
+    const sort = (m) => [...m.entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1]), 'fr'))
+    return { members: sort(members), partners: sort(partners), services: [...services.entries()].sort((a, b) => a[0].localeCompare(b[0])) }
+  }, [list])
+
+  const shown = useMemo(() => {
+    if (!list) return list
+    const st = STATES.find((x) => x.k === f.state)
+    const q = norm(f.q.trim())
+    return list.filter((i) => {
+      if (st?.test && !st.test(i)) return false
+      if (f.member === 'shared' ? !i.shared : f.member && !(i.members ?? []).some((m) => String(m.id) === f.member)) return false
+      if (f.partner === 'none' ? i.partner_id : f.partner && String(i.partner_id) !== f.partner) return false
+      if (f.service && i.code !== f.service) return false
+      if (q) {
+        const hay = norm([i.code, i.label, i.client, i.partner, i.member, i.by, i.batch ? batchNo(i.batch) : ''].join(' '))
+        if (!q.split(/\s+/).every((w) => hay.includes(w))) return false
+      }
+      return true
+    })
+  }, [list, f])
+
+  const active = JSON.stringify(f) !== JSON.stringify(EMPTY_F)
+  const tot = (shown ?? []).reduce((a, i) => ({ total: a.total + Number(i.total), paid: a.paid + Number(i.paid) }), { total: 0, paid: 0 })
+  const count = (k) => (list ?? []).filter((i) => !STATES.find((x) => x.k === k).test || STATES.find((x) => x.k === k).test(i)).length
+
+  return (
+    <>
+      {list?.length > 0 && (
+        <div className="inv-filters">
+          <div className="inv-filters-row">
+            <label className="inv-search">
+              <MagnifyingGlass size={16} />
+              <input value={f.q} onChange={set('q')} placeholder="Rechercher : code, client, facture F-…" />
+              {f.q && <button type="button" onClick={() => set('q')('')} aria-label="Effacer"><X size={14} weight="bold" /></button>}
+            </label>
+            <select value={f.member} onChange={set('member')} className={f.member ? 'on' : ''} aria-label="Employé">
+              <option value="">Tous les employés</option>
+              <option value="shared">Tout le monde (partagé)</option>
+              {opts.members.map(([id, n]) => <option key={id} value={id}>{n}</option>)}
+            </select>
+            <select value={f.partner} onChange={set('partner')} className={f.partner ? 'on' : ''} aria-label="Partenaire">
+              <option value="">Tous les partenaires</option>
+              <option value="none">Sans partenaire</option>
+              {opts.partners.map(([id, n]) => <option key={id} value={id}>{n}</option>)}
+            </select>
+            <select value={f.service} onChange={set('service')} className={f.service ? 'on' : ''} aria-label="Service">
+              <option value="">Tous les services</option>
+              {opts.services.map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}
+            </select>
+          </div>
+          <div className="inv-filters-row">
+            <div className="inv-chips" role="tablist">
+              {STATES.map((x) => (
+                <button key={x.k} type="button" role="tab" aria-selected={f.state === x.k} className={f.state === x.k ? 'on' : ''} onClick={() => set('state')(x.k)}>
+                  {x.label}<i>{count(x.k)}</i>
+                </button>
+              ))}
+            </div>
+            <span className="grow" />
+            <span className="inv-filter-sum">{shown?.length ?? 0} ligne{shown?.length > 1 ? 's' : ''}{active ? ` sur ${list.length}` : ''} · total <b>{money(tot.total)}</b> · encaissé <b>{money(tot.paid)}</b></span>
+            {active && <button type="button" className="btn ghost small" onClick={() => setF(EMPTY_F)}><X size={14} /> Effacer les filtres</button>}
+          </div>
+        </div>
+      )}
+      {list?.length > 0 && shown?.length === 0
+        ? <div className="empty"><strong>Aucune ligne ne correspond</strong><p>Change ou efface les filtres.</p></div>
+        : <InvoiceTable list={shown} {...table} />}
+    </>
+  )
+}
+
 /* ---------- Lignes supprimees ---------- */
 export function DeletedTable({ list, onHistory }) {
   if (!list?.length) return null
@@ -517,7 +609,7 @@ function Archives({ token }) {
       <div className="filters"><WeekPicker token={token} value={week} onChange={setWeek} current={null} />{week && list && <span className="muted">{list.length} factures · {subs.length} abonnements · {money(total)} encaissés</span>}</div>
       {week ? (
         <>
-          <InvoiceTable list={list} onHistory={setHist} />
+          <FilteredInvoices key={week} list={list} onHistory={setHist} />
           <SubsTable list={subs} />
           <DeletedTable list={deleted} onHistory={setHist} />
         </>
@@ -584,7 +676,7 @@ export default function Billing() {
             <Mini icon={Handshake} label="Partenaires actifs" value={partners.filter((p) => p.active).length} />
           </div>
           <InvoiceLine token={token} services={services} staff={staff} partners={partners} onDone={load} />
-          <InvoiceTable list={list} onEdit={setEdit} onDelete={del} onHistory={setHist} />
+          <FilteredInvoices list={list} onEdit={setEdit} onDelete={del} onHistory={setHist} />
           <SubsTable list={subs} />
           <DeletedTable list={deleted} onHistory={setHist} />
         </>
