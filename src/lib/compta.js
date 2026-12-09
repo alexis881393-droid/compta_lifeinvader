@@ -42,6 +42,7 @@ const ERRORS = {
   montant_invalide: 'Le montant doit être supérieur à 0.',
   semaine_cloturee: 'Cette facture appartient à une semaine clôturée.',
   deja_validee: 'Cette commande est déjà validée.',
+  pas_validee: 'Cette commande n’est pas validée.',
   code_inconnu: 'Code partenaire inconnu.',
 }
 export function errText(e) {

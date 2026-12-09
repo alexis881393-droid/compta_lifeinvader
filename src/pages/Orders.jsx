@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Package, CheckCircle, Handshake, UsersThree, CurrencyDollar, Clock } from '@phosphor-icons/react'
+import { Package, CheckCircle, Handshake, UsersThree, CurrencyDollar, Clock, ArrowCounterClockwise, CaretLeft } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
 import { errText, fmtDay, fmtDayTime } from '../lib/compta'
 import Mini from '../components/Mini'
-import { ask, notify } from '../lib/dialog'
+import { ask, askText, notify } from '../lib/dialog'
 
 function OrderCard({ o, token, onChange }) {
   const [busy, setBusy] = useState(false)
@@ -56,6 +56,7 @@ function OrderCard({ o, token, onChange }) {
         ))}
       </div>
       <div className="row order-act">
+        {o.status > 0 && <button className="btn ghost" onClick={() => setStatus(o.status - 1)} disabled={busy}><CaretLeft size={16} weight="bold" /> Étape précédente</button>}
         <button className="btn" onClick={complete} disabled={busy}><CheckCircle size={18} weight="fill" /> Valider la commande{o.remaining > 0 ? ` et facturer ${money(o.remaining)}` : ''}</button>
       </div>
     </article>
@@ -64,6 +65,16 @@ function OrderCard({ o, token, onChange }) {
 
 export default function Orders() {
   const { token } = useAuth()
+  async function reopen(o) {
+    const reason = await askText(`Rouvrir la commande ${o.code} ?
+
+Elle revient dans les commandes en cours. Le solde facturé à la validation est retiré de la compta et des salaires de la semaine.`,
+      { placeholder: 'Motif (obligatoire) : ex. validée par erreur', ok: 'Rouvrir' })
+    if (!reason) return
+    const { error } = await supabase.rpc('order_reopen', { p_token: token, p_id: o.id, p_reason: reason })
+    if (error) return notify(errText(error))
+    load()
+  }
   const [data, setData] = useState(null)
   const [err, setErr] = useState('')
   const load = useCallback(() => supabase.rpc('order_list', { p_token: token }).then(({ data: d, error }) => {
@@ -94,10 +105,11 @@ export default function Orders() {
           <h2 className="sec-title">Terminées</h2>
           <div className="card table-card">
             <table>
-              <thead><tr><th>Service</th><th>Partenaire / client</th><th>Total</th><th>Validée le</th></tr></thead>
+              <thead><tr><th>Service</th><th>Partenaire / client</th><th>Total</th><th>Validée le</th><th /></tr></thead>
               <tbody>
                 {data.done.map((o) => (
-                  <tr key={o.id}><td><b className="inv-code">{o.code}</b> {o.label}</td><td>{o.partner || o.client || '—'}</td><td>{money(o.total)}</td><td className="muted">{o.done_at ? fmtDayTime(o.done_at) : '—'}</td></tr>
+                  <tr key={o.id}><td><b className="inv-code">{o.code}</b> {o.label}</td><td>{o.partner || o.client || '—'}</td><td>{money(o.total)}</td><td className="muted">{o.done_at ? fmtDayTime(o.done_at) : '—'}</td>
+                    <td className="nowrap">{!o.week_id && <button className="btn small ghost" onClick={() => reopen(o)}><ArrowCounterClockwise size={15} /> Rouvrir</button>}</td></tr>
                 ))}
               </tbody>
             </table>

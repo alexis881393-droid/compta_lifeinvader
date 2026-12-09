@@ -355,6 +355,32 @@ begin
   perform ca_attribute(p_id, i.total - i.paid, 'solde');
 end $$;
 
+-- Rouvre une commande validee par erreur : retire le solde facture a la validation (si la semaine n'est pas cloturee)
+create or replace function public.order_reopen(p_token uuid, p_id bigint, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+declare a public.members; i public.invoices; v_solde numeric;
+begin
+  a := actor(p_token);
+  if not has_perm(a, 'suivi') then raise exception 'interdit'; end if;
+  if coalesce(trim(p_reason), '') = '' then raise exception 'motif_requis'; end if;
+  select * into i from invoices where id = p_id and deleted_at is null for update;
+  if not found then raise exception 'introuvable'; end if;
+  if not i.done or cardinality(i.statuses) = 0 then raise exception 'pas_validee'; end if;
+  if i.week_id is not null or exists (select 1 from ca_entries where invoice_id = p_id and kind = 'solde' and week_id is not null) then
+    raise exception 'semaine_cloturee';
+  end if;
+  select coalesce(sum(amount), 0) into v_solde from ca_entries where invoice_id = p_id and kind = 'solde';
+  delete from ca_entries where invoice_id = p_id and kind = 'solde';
+  update invoices set done = false, done_at = null, paid = greatest(0, paid - v_solde),
+    status = least(status, greatest(cardinality(statuses) - 1, 0)), updated_at = now()
+  where id = p_id;
+  insert into invoice_log (invoice_id, action, reason, changes, member_id)
+  values (p_id, 'modification', trim(p_reason),
+          jsonb_build_array(jsonb_build_object('field', 'Commande', 'from', 'Validée', 'to', 'Rouverte'))
+          || case when v_solde > 0 then jsonb_build_array(jsonb_build_object('field', 'Solde facturé', 'from', v_solde, 'to', 0)) else '[]'::jsonb end,
+          a.id);
+end $$;
+
 create or replace function public.partner_portal(p_code text) returns json
 language plpgsql stable security definer set search_path = public as $$
 declare p public.partners;
@@ -476,7 +502,8 @@ grant execute on function
   public.invoice_update(uuid, bigint, bigint, bigint[], boolean, bigint, text, int, numeric, text, int),
   public.invoice_delete(uuid, bigint, text),
   public.invoice_list(uuid, bigint), public.invoice_deleted(uuid, bigint), public.sub_week_list(uuid, bigint),
-  public.order_list(uuid), public.order_complete(uuid, bigint), public.partner_portal(text), public.compta_close(uuid),
+  public.order_list(uuid), public.order_complete(uuid, bigint), public.order_reopen(uuid, bigint, text),
+  public.partner_portal(text), public.compta_close(uuid),
   public.my_week(uuid)
   to anon, authenticated;
 
