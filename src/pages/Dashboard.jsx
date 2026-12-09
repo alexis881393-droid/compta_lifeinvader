@@ -23,7 +23,7 @@ function Figure({ label, value, hint, icon: Ico, className = '', delay = 0 }) {
 }
 
 export default function Dashboard() {
-  const { token, profile } = useAuth()
+  const { token } = useAuth()
   const [s, setS] = useState(null)
   const [me, setMe] = useState(null)
 
@@ -52,41 +52,33 @@ export default function Dashboard() {
         <span className="kicker">À la une</span>
         <h1>Les chiffres de l'entreprise</h1>
       </header>
-      <section className="figures" aria-busy={!s}>
+      <section className={`figures dash${me === false ? ' no-me' : ''}`} aria-busy={!s}>
         {!s ? (
           <>
-            <div className="figure lead skeleton" /><div className="figure skeleton" /><div className="figure skeleton" /><div className="figure wide skeleton" />
+            <div className="figure lead skeleton" /><div className="figure skeleton" /><div className="figure skeleton" /><div className="figure skeleton" /><div className="figure wide skeleton" /><div className="figure skeleton" />
           </>
         ) : (
           <>
             <Figure className="lead" icon={Newspaper} label="Abonnés actifs" value={s.subsActive} hint={`${fmt(s.subs)} comptes sur la tablette, ${fmt(s.pending)} en attente de paiement`} />
             <Figure icon={MegaphoneSimple} label="Influenceurs" value={s.infl} hint={`${fmt(s.followers)} followers cumulés`} delay={80} />
             <Figure icon={IdentificationBadge} label="Employés actifs" value={s.staff} hint="Comptes validés par la direction" delay={160} />
-            <Figure className="wide" icon={CurrencyDollar} label="Abonnements encaissés cette semaine" value={money(s.week)} delay={240} />
+            {me && (
+              <Figure className="me-ca" icon={ChartLineUp} label="Mon chiffre d'affaires" value={<><CountUp value={Math.round(Number(me.ca))} /> $</>} delay={240}
+                hint={`${me.lines} ligne${me.lines > 1 ? 's' : ''} de facturation cette semaine`} />
+            )}
+            {me === null && <div className="figure skeleton" />}
+            <Figure className="wide" icon={CurrencyDollar} label="Abonnements encaissés cette semaine" value={money(s.week)} delay={320} />
+            {me && (
+              <Figure className="me-pay" icon={Wallet} label="Mon salaire" value={me.salaried ? <><CountUp value={Math.round(Number(me.prime))} /> $</> : '—'} delay={400}
+                hint={!me.salaried ? 'Compte hors salaires'
+                  : me.blocked && Number(me.prime_theory) > 0 ? `Prime bloquée, entreprise pas encore en bénéfice (${money(me.prime_theory)} possibles)`
+                  : Number(me.prime) < Number(me.prime_theory) ? `Prime de ${me.pct} % réduite (${money(me.prime_theory)} possibles)`
+                  : `Prime de ${me.pct} % sur ton CA, provisoire`} />
+            )}
+            {me === null && <div className="figure skeleton" />}
           </>
         )}
       </section>
-
-      {me !== false && (
-        <>
-          <h2 className="sec-title me-title">Ma semaine{profile?.full_name ? `, ${profile.full_name}` : ''}</h2>
-          <section className="figures me" aria-busy={!me}>
-            {!me ? (
-              <><div className="figure skeleton" /><div className="figure skeleton" /></>
-            ) : (
-              <>
-                <Figure className="me-ca" icon={ChartLineUp} label="Mon chiffre d'affaires" value={<><CountUp value={Math.round(Number(me.ca))} /> $</>}
-                  hint={`${me.lines} ligne${me.lines > 1 ? 's' : ''} de facturation cette semaine`} />
-                <Figure className="me-pay" icon={Wallet} label="Mon salaire" value={me.salaried ? <><CountUp value={Math.round(Number(me.prime))} /> $</> : '—'} delay={80}
-                  hint={!me.salaried ? 'Compte hors salaires'
-                    : me.blocked && Number(me.prime_theory) > 0 ? `Prime bloquée : l'entreprise n'est pas encore en bénéfice (${money(me.prime_theory)} possibles)`
-                    : Number(me.prime) < Number(me.prime_theory) ? `Prime de ${me.pct} % réduite (${money(me.prime_theory)} possibles)`
-                    : `Prime de ${me.pct} % sur ton CA, provisoire jusqu'à la clôture`} />
-              </>
-            )}
-          </section>
-        </>
-      )}
     </>
   )
 }
