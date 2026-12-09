@@ -296,6 +296,24 @@ begin
     ) order by p.active desc, p.name) from partners p), '[]'::json);
 end $$;
 
+-- Code partenaire : 6 caracteres sans ambiguite (pas de 0/O, 1/I/L)
+create or replace function public.partner_gen_code() returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  abc constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  c text;
+begin
+  loop
+    c := '';
+    for k in 1..6 loop
+      c := c || substr(abc, 1 + floor(random() * length(abc))::int, 1);
+    end loop;
+    exit when not exists (select 1 from partners where code = c);
+  end loop;
+  return c;
+end $$;
+revoke execute on function public.partner_gen_code() from public, anon, authenticated;
+
 create or replace function public.partner_save(p_token uuid, p_id bigint, p_name text, p_discount numeric, p_contact text, p_note text, p_active boolean) returns bigint
 language plpgsql security definer set search_path = public as $$
 declare a public.members; rid bigint; c text;
@@ -304,10 +322,7 @@ begin
   if not has_perm(a, 'partenaires') then raise exception 'interdit'; end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'nom_requis'; end if;
   if p_id is null then
-    loop
-      c := 'LI-' || upper(substr(md5(gen_random_uuid()::text), 1, 4)) || '-' || upper(substr(md5(gen_random_uuid()::text), 1, 4));
-      exit when not exists (select 1 from partners where code = c);
-    end loop;
+    c := partner_gen_code();
     insert into partners (name, code, discount, contact, note, active)
     values (trim(p_name), c, least(100, greatest(0, coalesce(p_discount, 0))), coalesce(p_contact, ''), coalesce(p_note, ''), coalesce(p_active, true))
     returning id into rid;
@@ -325,10 +340,7 @@ declare a public.members; c text;
 begin
   a := actor(p_token);
   if not has_perm(a, 'partenaires') then raise exception 'interdit'; end if;
-  loop
-    c := 'LI-' || upper(substr(md5(gen_random_uuid()::text), 1, 4)) || '-' || upper(substr(md5(gen_random_uuid()::text), 1, 4));
-    exit when not exists (select 1 from partners where code = c);
-  end loop;
+  c := partner_gen_code();
   update partners set code = c where id = p_id;
   return c;
 end $$;
