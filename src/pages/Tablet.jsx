@@ -15,6 +15,7 @@ import { UNIVERSES, universeOf } from '../lib/universes'
 import PublishBar, { liveState, StateTag } from '../components/PublishBar'
 import { MagazineReader } from '../public/TabletApp'
 import { BOUQUETS, bouquetOf, priceOf, PERIODS, periodOf, periodPrice } from '../lib/bouquets'
+import { ask, notify } from '../lib/dialog'
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 const fmtDateTime = (d) => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -73,7 +74,7 @@ function Subscribers({ token, isBoss }) {
   const priceFor = (u, b, per) => Math.round(periodPrice(prices, b, per) * (1 - Number(partnerOf(u)?.discount || 0) / 100))
   async function setPartner(u, v) {
     const { error } = await supabase.rpc('sub_set_partner', { p_token: token, p_user: u.id, p_partner: v ? Number(v) : null })
-    if (error) return alert(error.message.includes('sub_set_partner') ? 'Installe d’abord supabase/compta.sql dans Supabase (SQL Editor).' : error.message)
+    if (error) return notify(error.message.includes('sub_set_partner') ? 'Installe d’abord supabase/compta.sql dans Supabase (SQL Editor).' : error.message)
     load()
   }
 
@@ -81,18 +82,18 @@ function Subscribers({ token, isBoss }) {
     const b = bouquetOf(bqOf(u))
     const per = periodOf(pOf(u))
     const who = u.display_name || u.username
-    if (!confirm(gift
+    if (!await ask(gift
       ? `Offrir ${per.label} de ${b.label} à ${who} ? (gratuit, rien n'est compté dans la compta)`
       : `Encaisser ${money(priceFor(u, b.key, per.key))} pour ${per.label} de ${b.label} pour ${who} ?`)) return
     const { error } = await supabase.rpc('sub_activate_bouquet', { p_token: token, p_user: u.id, p_bouquet: b.key, p_period: per.key, p_gift: !!gift })
-    if (error) return alert(error.message.includes('sub_activate_bouquet')
+    if (error) return notify(error.message.includes('sub_activate_bouquet')
       ? 'Installe d’abord supabase/durees.sql dans Supabase (SQL Editor).' : error.message)
     load()
   }
   async function cancel(u, k) {
-    if (!confirm(`Retirer le bouquet ${bouquetOf(k)?.label} à ${u.display_name || u.username} ? (pas de remboursement)`)) return
+    if (!await ask(`Retirer le bouquet ${bouquetOf(k)?.label} à ${u.display_name || u.username} ? (pas de remboursement)`)) return
     const { error } = await supabase.rpc('sub_cancel_bouquet', { p_token: token, p_user: u.id, p_bouquet: k })
-    if (error) return alert(error.message)
+    if (error) return notify(error.message)
     load()
   }
   async function suspend(u) {
@@ -100,7 +101,7 @@ function Subscribers({ token, isBoss }) {
     load()
   }
   async function del(u) {
-    if (!confirm(`Supprimer définitivement le compte de ${u.display_name || u.username} ?`)) return
+    if (!await ask(`Supprimer définitivement le compte de ${u.display_name || u.username} ?`)) return
     await supabase.rpc('sub_delete', { p_token: token, p_user: u.id })
     load()
   }
@@ -203,7 +204,7 @@ function PagesEditor({ pages, onChange }) {
   const upload = async (files) => {
     setBusy((n) => n + files.length)
     const urls = await Promise.all(files.map(async (f) => {
-      try { return await uploadFile(f) } catch (e) { alert(`Envoi impossible (${f.name}) : ${e.message}`); return null } finally { setBusy((n) => n - 1) }
+      try { return await uploadFile(f) } catch (e) { notify(`Envoi impossible (${f.name}) : ${e.message}`); return null } finally { setBusy((n) => n - 1) }
     }))
     return urls.filter(Boolean)
   }
@@ -222,7 +223,7 @@ function PagesEditor({ pages, onChange }) {
       if (!out || out === f) return
       const [url] = await upload([out])
       if (url) onChange(pages.map((u, k) => (k === i ? url : u)))
-    } catch { alert('Impossible de recadrer cette page.') }
+    } catch { notify('Impossible de recadrer cette page.') }
   }
   const move = (i, d) => {
     const n = [...pages]
@@ -297,7 +298,7 @@ function Editor({ pub, token, onClose, onDone }) {
     onDone()
   }
   async function del() {
-    if (!confirm(`Supprimer « ${pub.title} » ?`)) return
+    if (!await ask(`Supprimer « ${pub.title} » ?`)) return
     await supabase.rpc('publication_delete', { p_token: token, p_id: pub.id })
     onDone()
   }

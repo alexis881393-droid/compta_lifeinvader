@@ -7,6 +7,7 @@ import Modal from '../components/Modal'
 import ImageDrop from '../components/ImageDrop'
 import { useCropper } from '../components/Cropper'
 import Icon from '../components/Icon'
+import { ask, notify } from '../lib/dialog'
 
 const TYPE_LABEL = { folder: 'Dossier', text: 'Note', link: 'Lien', task: 'Tâche', image: 'Image', file: 'Fichier' }
 
@@ -81,7 +82,7 @@ function SettingsModal({ project, token, onClose, onDone }) {
     onDone()
   }
   async function del() {
-    if (!confirm(`Supprimer définitivement « ${project.title} » et tout son contenu ?`)) return
+    if (!await ask(`Supprimer définitivement « ${project.title} » et tout son contenu ?`)) return
     await supabase.rpc('project_delete', { p_token: token, p_id: project.id })
     nav('/projets')
   }
@@ -137,14 +138,14 @@ export default function ProjectView() {
       p_token: token, p_project: pid, p_id: f.id ?? null, p_parent: f.id ? null : dir,
       p_type: f.type, p_title: f.title ?? null, p_content: f.content ?? null, p_url: f.url ?? null, p_done: f.done ?? null,
     })
-    if (error) alert(error.message)
+    if (error) notify(error.message)
     setModal(null)
     load()
   }
 
   async function remove(i) {
     const extra = i.type === 'folder' ? ' et tout son contenu' : ''
-    if (!confirm(`Supprimer « ${i.title || TYPE_LABEL[i.type]} »${extra} ?`)) return
+    if (!await ask(`Supprimer « ${i.title || TYPE_LABEL[i.type]} »${extra} ?`)) return
     await supabase.rpc('item_delete', { p_token: token, p_id: i.id })
     load()
   }
@@ -163,7 +164,7 @@ export default function ProjectView() {
           p_type: isImage(file) ? 'image' : 'file', p_title: file.name, p_content: null, p_url: url, p_done: null,
         })
       } catch (e) {
-        alert(`Envoi impossible (${file.name}) : ${e.message}`)
+        notify(`Envoi impossible (${file.name}) : ${e.message}`)
       }
       setUploading((n) => n - 1)
     }

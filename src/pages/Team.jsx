@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
+import { ask, notify } from '../lib/dialog'
 
 export default function Team() {
   const { token, profile } = useAuth()
@@ -32,18 +33,18 @@ export default function Team() {
       p_active: values.active ?? p.active,
       p_role: values.role ?? roleOf(p),
     })
-    if (error) alert(error.message.includes('role') || error.message.includes('check') ? 'Installe d’abord supabase/admin.sql dans Supabase (SQL Editor).' : `Modification impossible : ${error.message}`)
+    if (error) notify(error.message.includes('role') || error.message.includes('check') ? 'Installe d’abord supabase/admin.sql dans Supabase (SQL Editor).' : `Modification impossible : ${error.message}`)
     load()
   }
 
   async function remove(p) {
     const name = p.full_name || p.username
-    if (!confirm(`Supprimer définitivement le compte de ${name} (@${p.username}) ?
+    if (!await ask(`Supprimer définitivement le compte de ${name} (@${p.username}) ?
 
 Ses projets, publications et encaissements restent enregistrés. Cette action est irréversible.`)) return
     const { error } = await supabase.rpc('team_delete', { p_token: token, p_member: p.id })
     if (error) {
-      alert(error.message.includes('team_delete') ? 'Installe d’abord supabase/equipe.sql dans Supabase (SQL Editor).' : `Suppression impossible : ${error.message}`)
+      notify(error.message.includes('team_delete') ? 'Installe d’abord supabase/equipe.sql dans Supabase (SQL Editor).' : `Suppression impossible : ${error.message}`)
       return
     }
     load()

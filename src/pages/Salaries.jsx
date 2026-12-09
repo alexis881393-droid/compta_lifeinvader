@@ -6,13 +6,14 @@ import { money } from '../lib/perms'
 import { PAY_GRID, gridOf, errText } from '../lib/compta'
 import Mini from '../components/Mini'
 import { WeekPicker } from './Billing'
+import { notify } from '../lib/dialog'
 
 function ScoreCell({ m, token, onSaved }) {
   const [v, setV] = useState(String(m.social_score ?? 0))
   const [ok, setOk] = useState(false)
   async function save(salaried = m.salaried) {
     const { error } = await supabase.rpc('pay_set', { p_token: token, p_member: m.id, p_score: Number(v) || 0, p_salaried: salaried })
-    if (error) return alert(errText(error))
+    if (error) return notify(errText(error))
     setOk(true); setTimeout(() => setOk(false), 1200)
     onSaved()
   }

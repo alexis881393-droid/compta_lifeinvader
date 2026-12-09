@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
 import { errText, fmtDayTime } from '../lib/compta'
 import { WeekPicker, InvoiceTable } from './Billing'
+import { ask, notify } from '../lib/dialog'
 
 function Line({ label, value, sign, strong, hint, tone }) {
   return (
@@ -34,9 +35,9 @@ export default function Accounting() {
   useEffect(() => { load() }, [load])
 
   async function close() {
-    if (!confirm(`Clôturer la semaine ?\n\nCA ${money(c.ca)} · résultat ${money(c.net)} · Trivium ${money(c.trivium)}.\n\nLes factures, charges et abonnements de la semaine passent en archive et une nouvelle semaine commence. Cette action est définitive.`)) return
+    if (!await ask(`Clôturer la semaine ?\n\nCA ${money(c.ca)} · résultat ${money(c.net)} · Trivium ${money(c.trivium)}.\n\nLes factures, charges et abonnements de la semaine passent en archive et une nouvelle semaine commence. Cette action est définitive.`)) return
     const { data, error } = await supabase.rpc('compta_close', { p_token: token })
-    if (error) return alert(errText(error))
+    if (error) return notify(errText(error))
     setK((x) => x + 1)
     setWeek(data)
   }

@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
 import { errText, fmtDay } from '../lib/compta'
 import Modal from '../components/Modal'
+import { ask, notify } from '../lib/dialog'
 
 const portalUrl = () => `${window.location.origin}/partenaire`
 
@@ -47,15 +48,15 @@ function Detail({ token, p, isBoss, onEdit, onChange }) {
     supabase.rpc('partner_portal', { p_code: p.code }).then(({ data: d }) => setData(d ?? { invoices: [] }))
   }, [p.code, p.id])
   async function regen() {
-    if (!confirm(`Générer un nouveau code pour ${p.name} ? L'ancien code ne marchera plus.`)) return
+    if (!await ask(`Générer un nouveau code pour ${p.name} ? L'ancien code ne marchera plus.`)) return
     const { error } = await supabase.rpc('partner_new_code', { p_token: token, p_id: p.id })
-    if (error) return alert(errText(error))
+    if (error) return notify(errText(error))
     onChange()
   }
   async function del() {
-    if (!confirm(`Supprimer le partenaire ${p.name} ? Ses factures restent enregistrées sans partenaire.`)) return
+    if (!await ask(`Supprimer le partenaire ${p.name} ? Ses factures restent enregistrées sans partenaire.`)) return
     const { error } = await supabase.rpc('partner_delete', { p_token: token, p_id: p.id })
-    if (error) return alert(errText(error))
+    if (error) return notify(errText(error))
     onChange(true)
   }
   const inv = data?.invoices ?? []

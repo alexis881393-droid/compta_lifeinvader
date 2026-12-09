@@ -1817,3 +1817,12 @@ button.order-step:hover .dot { border-color: var(--red-hi); }
 .tag.sched { background: #142338; color: #8cc4ff; }
 .reader-preview .reader-sheet { z-index: 150; }
 .ann-toggle { align-self: flex-start; margin-top: 6px; }
+
+/* Fenetres de confirmation / information (remplacent confirm() et alert() du navigateur) */
+.dlg-overlay { z-index: 400; }
+.dlg { max-width: 440px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.dlg-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #ffffff0d; color: var(--red-hi); }
+.dlg:not(.danger) .dlg-ico { color: #8cc4ff; }
+.dlg-title { font-size: 17px; line-height: 1.35; color: #fff; }
+.dlg-text { margin: 0; color: var(--mute); font-size: 14px; white-space: pre-line; line-height: 1.5; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 10px; width: 100%; margin-top: 8px; }

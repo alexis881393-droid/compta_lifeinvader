@@ -5,6 +5,7 @@ import Modal from '../../components/Modal'
 import ImageDrop from '../../components/ImageDrop'
 import PublishBar, { liveState, StateTag } from '../../components/PublishBar'
 import { LTV_CATS, ltvCat, youtubeId, ytThumb } from '../../lib/ltv'
+import { ask } from '../../lib/dialog'
 
 function EpisodesEditor({ list, onChange }) {
   const upd = (i, k, v) => onChange(list.map((e, j) => (j === i ? { ...e, [k]: v } : e)))
@@ -77,7 +78,7 @@ function SeriesForm({ item, token, onClose, onDone }) {
     onDone()
   }
   async function del() {
-    if (!confirm(`Supprimer la série « ${item.title} » ?`)) return
+    if (!await ask(`Supprimer la série « ${item.title} » ?`)) return
     const { error } = await supabase.rpc('ltv_delete', { p_token: token, p_id: item.id })
     if (error) return setErr(error.message)
     onDone()

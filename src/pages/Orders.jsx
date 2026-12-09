@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
 import { errText, fmtDay, fmtDayTime } from '../lib/compta'
 import Mini from '../components/Mini'
+import { ask, notify } from '../lib/dialog'
 
 function OrderCard({ o, token, onChange }) {
   const [busy, setBusy] = useState(false)
@@ -13,18 +14,18 @@ function OrderCard({ o, token, onChange }) {
     setBusy(true)
     const { error } = await supabase.rpc('order_set_status', { p_token: token, p_id: o.id, p_status: k })
     setBusy(false)
-    if (error) return alert(errText(error))
+    if (error) return notify(errText(error))
     onChange()
   }
   async function complete() {
     const msg = o.remaining > 0
       ? `Valider la commande ${o.code} ?\n\nSolde à facturer maintenant : ${money(o.remaining)}.\nIl entre dans les salaires et la compta de la semaine.`
       : `Valider la commande ${o.code} ? (déjà entièrement payée)`
-    if (!confirm(msg)) return
+    if (!await ask(msg)) return
     setBusy(true)
     const { error } = await supabase.rpc('order_complete', { p_token: token, p_id: o.id })
     setBusy(false)
-    if (error) return alert(errText(error))
+    if (error) return notify(errText(error))
     onChange()
   }
   const pct = o.statuses.length > 1 ? (o.status / (o.statuses.length - 1)) * 100 : 0

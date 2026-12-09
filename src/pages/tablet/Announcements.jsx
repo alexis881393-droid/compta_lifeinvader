@@ -3,6 +3,7 @@ import { Plus, PushPin, Eye, EyeSlash, PencilSimple, Megaphone, ArrowClockwise }
 import { supabase } from '../../lib/supabase'
 import Modal from '../../components/Modal'
 import ImageDrop from '../../components/ImageDrop'
+import { ask } from '../../lib/dialog'
 
 const saveArgs = (token, a, over = {}) => ({
   p_token: token, p_id: a.id, p_title: a.title, p_body: a.body, p_image: a.image_url, p_label: a.button_label,
@@ -34,7 +35,7 @@ function AnnouncementForm({ item, token, mags, onClose, onDone }) {
     onDone()
   }
   async function del() {
-    if (!confirm(`Supprimer l'annonce « ${item.title} » ?`)) return
+    if (!await ask(`Supprimer l'annonce « ${item.title} » ?`)) return
     const { error } = await supabase.rpc('announcement_delete', { p_token: token, p_id: item.id })
     if (error) return setErr(error.message)
     onDone()

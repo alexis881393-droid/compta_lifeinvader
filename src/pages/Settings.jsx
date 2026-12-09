@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { PAGES, DEFAULT_PERMS, money } from '../lib/perms'
 import { BOUQUETS } from '../lib/bouquets'
+import { ask } from '../lib/dialog'
 
 function Tarifs({ token }) {
   const [prices, setPrices] = useState(() => Object.fromEntries(BOUQUETS.map((b) => [b.key, String(b.price)])))
@@ -78,7 +79,7 @@ function GradeCard({ g, token, onChange }) {
     if (!error) onChange()
   }
   async function del() {
-    if (!confirm(`Supprimer le grade « ${g.name} » ? Les employés concernés repasseront sans grade.`)) return
+    if (!await ask(`Supprimer le grade « ${g.name} » ? Les employés concernés repasseront sans grade.`)) return
     await supabase.rpc('grade_delete', { p_token: token, p_id: g.id })
     onChange()
   }

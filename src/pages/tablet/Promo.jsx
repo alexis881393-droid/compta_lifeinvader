@@ -3,6 +3,7 @@ import { Star, Megaphone, Plus, PencilSimple, Eye, EyeSlash } from '@phosphor-ic
 import { supabase } from '../../lib/supabase'
 import Modal from '../../components/Modal'
 import ImageDrop from '../../components/ImageDrop'
+import { ask } from '../../lib/dialog'
 
 const n = (v) => Number(v || 0).toLocaleString('fr-FR')
 
@@ -25,7 +26,7 @@ function InfluencerForm({ item, token, onClose, onDone }) {
     onDone()
   }
   async function del() {
-    if (!confirm(`Supprimer ${item.name} ?`)) return
+    if (!await ask(`Supprimer ${item.name} ?`)) return
     const { error } = await supabase.rpc('influencer_delete', { p_token: token, p_id: item.id })
     if (error) return setErr(error.message)
     onDone()
@@ -104,7 +105,7 @@ function AdForm({ item, token, count, onClose, onDone }) {
     onDone()
   }
   async function del() {
-    if (!confirm(`Supprimer l'encart ${item.brand} ?`)) return
+    if (!await ask(`Supprimer l'encart ${item.brand} ?`)) return
     const { error } = await supabase.rpc('ad_delete', { p_token: token, p_id: item.id })
     if (error) return setErr(error.message)
     onDone()

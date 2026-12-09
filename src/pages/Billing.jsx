@@ -6,6 +6,7 @@ import { money } from '../lib/perms'
 import { quote, errText, fmtDayTime, weekLabel } from '../lib/compta'
 import Mini from '../components/Mini'
 import Modal from '../components/Modal'
+import { ask, notify } from '../lib/dialog'
 
 /* ---------- Ligne de saisie ---------- */
 function InvoiceLine({ token, services, staff, partners, onDone }) {
@@ -163,9 +164,9 @@ function ServiceForm({ token, s, onClose, onSaved }) {
 function Services({ token, isBoss, services, reload }) {
   const [edit, setEdit] = useState(null)
   async function del(s) {
-    if (!confirm(`Supprimer le service ${s.code} ? Les factures déjà faites restent enregistrées.`)) return
+    if (!await ask(`Supprimer le service ${s.code} ? Les factures déjà faites restent enregistrées.`)) return
     const { error } = await supabase.rpc('svc_delete', { p_token: token, p_id: s.id })
-    if (error) return alert(errText(error))
+    if (error) return notify(errText(error))
     reload()
   }
   return (
@@ -249,9 +250,9 @@ export default function Billing() {
   useEffect(() => { loadRefs(); load() }, [loadRefs, load])
 
   async function del(i) {
-    if (!confirm(`Supprimer la facture ${i.code} de ${money(i.total)} ? Le chiffre d'affaires associé est retiré.`)) return
+    if (!await ask(`Supprimer la facture ${i.code} de ${money(i.total)} ? Le chiffre d'affaires associé est retiré.`)) return
     const { error } = await supabase.rpc('invoice_delete', { p_token: token, p_id: i.id })
-    if (error) return alert(errText(error))
+    if (error) return notify(errText(error))
     load()
   }
 

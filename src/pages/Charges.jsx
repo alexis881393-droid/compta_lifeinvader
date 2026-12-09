@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
 import { errText, fmtDayTime } from '../lib/compta'
 import { WeekPicker } from './Billing'
+import { ask, notify } from '../lib/dialog'
 
 const CATS = ['Loyer', 'Matériel', 'Véhicules', 'Carburant', 'Fournitures', 'Prestataires', 'Taxes', 'Autre']
 
@@ -29,9 +30,9 @@ export default function Charges() {
     load()
   }
   async function del(c) {
-    if (!confirm(`Supprimer la charge « ${c.label} » (${money(c.amount)}) ?`)) return
+    if (!await ask(`Supprimer la charge « ${c.label} » (${money(c.amount)}) ?`)) return
     const { error } = await supabase.rpc('charge_delete', { p_token: token, p_id: c.id })
-    if (error) return alert(errText(error))
+    if (error) return notify(errText(error))
     load()
   }
   const total = (list ?? []).reduce((a, c) => a + Number(c.amount), 0)
