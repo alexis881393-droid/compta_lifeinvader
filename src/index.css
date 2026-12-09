@@ -1826,3 +1826,48 @@ button.order-step:hover .dot { border-color: var(--red-hi); }
 .dlg-title { font-size: 17px; line-height: 1.35; color: #fff; }
 .dlg-text { margin: 0; color: var(--mute); font-size: 14px; white-space: pre-line; line-height: 1.5; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 10px; width: 100%; margin-top: 8px; }
+.dlg-input { width: 100%; resize: vertical; min-height: 70px; }
+.dlg-input { width: 100%; resize: vertical; min-height: 70px; }
+
+/* Facturation v2 : ligne de saisie souple, plusieurs employes, historique */
+.inv-line, .inv-line:has(.inv-f.small) { display: flex; flex-wrap: wrap; align-items: flex-end; }
+.inv-line .inv-f { flex: 1 1 160px; }
+.inv-line .inv-f.svc { flex: 2.2 1 260px; }
+.inv-line .inv-f.price { flex: 0 1 130px; }
+.inv-line .inv-f.small { flex: 0 1 140px; }
+.inv-line .inv-f.amount { flex: 0 0 auto; }
+.inv-line .inv-ok { flex: 0 0 auto; }
+.inv-note { flex-basis: 100%; margin: -4px 0 0; font-size: 12px; color: #f2bb55; }
+.inv-err { flex-basis: 100%; }
+.mpick { position: relative; }
+.mpick-btn { width: 100%; display: flex; align-items: center; gap: 8px; padding: 11px 12px; font-size: 14px; text-align: left; border-radius: var(--r-sm); background: var(--ink); border: 1px solid var(--rule); color: var(--mute); cursor: pointer; }
+.mpick-btn.on { color: #fff; }
+.mpick-btn span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mpick-btn i { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--red); color: #fff; }
+.mpick-pop { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 100%; width: max-content; max-width: 320px; max-height: 320px; overflow-y: auto; scrollbar-width: none; padding: 6px; border-radius: 12px; background: var(--ink-2); border: 1px solid var(--rule); box-shadow: 0 20px 40px -12px #000; animation: rise 0.2s var(--ease); }
+.mpick-pop::-webkit-scrollbar { display: none; }
+.mpick-row { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px !important; padding: 8px 10px; border-radius: 8px; color: #ddd !important; font-size: 14px !important; cursor: pointer; }
+.mpick-row:hover { background: #ffffff0a; }
+.mpick-row.on { background: #e3121a1a; color: #fff !important; }
+.mpick-row input { width: auto; accent-color: var(--red); }
+.mpick-row small { margin-left: auto; color: var(--mute); font-size: 11px; }
+.mpick-row.all { border-bottom: 1px solid var(--rule); border-radius: 8px 8px 0 0; margin-bottom: 4px; }
+.mpick-hint { margin: 6px 10px 4px; font-size: 12px; color: var(--mute); }
+.form .lbl { display: flex; flex-direction: column; gap: 6px; color: var(--mute); font-size: 13px; }
+.edit-tag { margin-left: 8px; border: 0; cursor: pointer; background: #3a2a10; color: #f2bb55; font-family: inherit; }
+.inv-table.deleted td { color: var(--mute); }
+.inv-table.deleted s { opacity: 0.75; }
+.del-reason { color: #f08a8a !important; font-style: italic; max-width: 280px; }
+.sec-title svg { vertical-align: -3px; margin-right: 6px; color: var(--red-hi); }
+.hist { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 2px solid var(--rule); display: flex; flex-direction: column; gap: 14px; }
+.hist > li { position: relative; }
+.hist > li::before { content: ''; position: absolute; left: -22px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--mute); }
+.hist > li.hist-modification::before { background: #f2bb55; }
+.hist > li.hist-suppression::before { background: var(--red); }
+.hist > li.hist-creation::before { background: #6ee79a; }
+.hist-head { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.hist-head span { color: var(--mute); font-size: 12px; }
+.hist-reason { margin: 4px 0 0; color: #ddd; font-style: italic; font-size: 14px; }
+.hist-ch { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+.hist-ch span { color: var(--mute); }
+.hist-ch s { color: #f08a8a; }

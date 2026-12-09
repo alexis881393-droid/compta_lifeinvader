@@ -11,11 +11,13 @@ export const PAY_GRID = [
 export const gridOf = (score) => PAY_GRID.find((g) => Number(score || 0) <= g.max)
 
 // Meme calcul que invoice_create (SQL)
-export function quote(service, partner, followers) {
+// unit : prix du service saisi sur la ligne (sinon prix du catalogue)
+export function quote(service, partner, followers, unit) {
   if (!service) return null
   const qty = service.per_followers ? Math.floor(Number(followers || 0) / service.per_followers) : 1
   const discount = Number(partner?.discount || 0)
-  const base = Number(service.price) * qty
+  const price = unit === '' || unit == null ? Number(service.price) : Number(unit)
+  const base = price * qty
   const total = Math.round(base * (1 - discount / 100))
   const paid = Math.round((total * service.deposit_pct) / 100)
   return { qty, base, discount, total, paid, remaining: total - paid }
@@ -24,7 +26,9 @@ export function quote(service, partner, followers) {
 const ERRORS = {
   interdit: "Tu n'as pas accès à cette action.",
   service_introuvable: 'Service introuvable ou désactivé.',
-  employe_requis: 'Choisis un employé ou « Tout le monde ».',
+  employe_requis: 'Choisis au moins un employé ou « Tout le monde ».',
+  motif_requis: 'Indique le motif.',
+  introuvable: 'Ligne introuvable (déjà supprimée ?).',
   partenaire_introuvable: 'Partenaire introuvable ou désactivé.',
   abonnes_requis: 'Indique le nombre d’abonnés du compte (au moins une tranche).',
   code_et_nom_requis: 'Le code et le nom sont obligatoires.',
@@ -39,7 +43,7 @@ const ERRORS = {
 export function errText(e) {
   if (!e) return ''
   const m = e.message || String(e)
-  if (/Could not find the function|schema cache/.test(m)) return 'Installe d’abord supabase/compta.sql dans Supabase (SQL Editor).'
+  if (/Could not find the function|schema cache/.test(m)) return 'Installe d’abord supabase/compta.sql puis supabase/facturation2.sql dans Supabase (SQL Editor).'
   return ERRORS[m] || m
 }
 

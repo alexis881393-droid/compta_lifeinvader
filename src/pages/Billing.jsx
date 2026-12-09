@@ -1,70 +1,131 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Receipt, Archive, ListBullets, Check, Trash, Plus, UsersThree, Handshake, CurrencyDollar, Package } from '@phosphor-icons/react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Receipt, Archive, ListBullets, Check, Trash, Plus, UsersThree, Handshake, CurrencyDollar, Package, PencilSimple, ClockCounterClockwise, CaretDown, Gift, Television } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
 import { quote, errText, fmtDayTime, weekLabel } from '../lib/compta'
+import { bouquetOf, periodOf } from '../lib/bouquets'
 import Mini from '../components/Mini'
 import Modal from '../components/Modal'
-import { ask, notify } from '../lib/dialog'
+import { ask, askText, notify } from '../lib/dialog'
+
+/* ---------- Choix des employes (plusieurs, ou tout le monde) ---------- */
+function MemberPick({ staff, shared, ids, onChange }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const out = (e) => !box.current?.contains(e.target) && setOpen(false)
+    document.addEventListener('mousedown', out)
+    return () => document.removeEventListener('mousedown', out)
+  }, [open])
+  const names = staff.filter((m) => ids.includes(m.id)).map((m) => m.name)
+  const label = shared ? 'Tout le monde (partagé)' : names.length ? names.join(', ') : 'Choisir…'
+  const toggle = (id) => onChange({ shared: false, ids: ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id] })
+  return (
+    <div className="mpick" ref={box}>
+      <button type="button" className={`mpick-btn${shared || names.length ? ' on' : ''}`} onClick={() => setOpen((o) => !o)}>
+        <span>{label}</span>
+        {!shared && names.length > 1 && <i>{names.length}</i>}
+        <CaretDown size={14} />
+      </button>
+      {open && (
+        <div className="mpick-pop">
+          <label className={`mpick-row all${shared ? ' on' : ''}`}>
+            <input type="checkbox" checked={shared} onChange={() => onChange({ shared: !shared, ids: [] })} />
+            <UsersThree size={16} /> Tout le monde (partagé entre les salariés)
+          </label>
+          {staff.map((m) => (
+            <label key={m.id} className={`mpick-row${ids.includes(m.id) ? ' on' : ''}`}>
+              <input type="checkbox" checked={!shared && ids.includes(m.id)} onChange={() => toggle(m.id)} />
+              {m.name}{m.admin && <small>admin</small>}
+            </label>
+          ))}
+          {!shared && ids.length > 1 && <p className="mpick-hint">CA partagé en {ids.length} parts égales</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const groupServices = (services, keepId) => {
+  const g = {}
+  services.filter((x) => x.active || x.id === keepId).forEach((x) => { (g[x.category || 'Autres'] ??= []).push(x) })
+  return Object.entries(g)
+}
+
+function ServiceSelect({ services, value, onChange, keepId }) {
+  const groups = useMemo(() => groupServices(services, keepId), [services, keepId])
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} required>
+      <option value="">Choisir un service…</option>
+      {groups.map(([cat, list]) => (
+        <optgroup key={cat} label={cat}>
+          {list.map((x) => <option key={x.id} value={x.id}>{x.code} · {x.name} · {money(x.price)}{x.per_followers ? ` / ${x.per_followers} abonnés` : ''}</option>)}
+        </optgroup>
+      ))}
+    </select>
+  )
+}
+
+function Amount({ q, s }) {
+  return (
+    <output className={q ? 'on' : ''}>
+      {q ? money(q.paid) : '—'}
+      {q && q.discount > 0 && <small>−{q.discount} % sur {money(q.base)}</small>}
+      {q && q.remaining > 0 && <small>acompte, solde {money(q.remaining)} à la livraison</small>}
+      {q && s?.per_followers && <small>{q.qty} tranche{q.qty > 1 ? 's' : ''} de {s.per_followers} abonnés</small>}
+    </output>
+  )
+}
 
 /* ---------- Ligne de saisie ---------- */
 function InvoiceLine({ token, services, staff, partners, onDone }) {
   const [sid, setSid] = useState('')
-  const [who, setWho] = useState('')
+  const [team, setTeam] = useState({ shared: false, ids: [] })
   const [pid, setPid] = useState('')
   const [followers, setFollowers] = useState('')
   const [client, setClient] = useState('')
+  const [unit, setUnit] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const s = services.find((x) => String(x.id) === sid)
   const p = partners.find((x) => String(x.id) === pid)
-  const q = quote(s, p, followers)
-  const groups = useMemo(() => {
-    const g = {}
-    services.filter((x) => x.active).forEach((x) => { (g[x.category || 'Autres'] ??= []).push(x) })
-    return Object.entries(g)
-  }, [services])
-  const ok = s && who && (!s.per_followers || q?.qty > 0)
+  const q = quote(s, p, followers, unit)
+  const ok = s && (team.shared || team.ids.length) && (!s.per_followers || q?.qty > 0) && unit !== '' && Number(unit) >= 0
+
+  function pickService(v) {
+    setSid(v)
+    const x = services.find((y) => String(y.id) === v)
+    setUnit(x ? String(Number(x.price)) : '')
+  }
 
   async function submit(e) {
     e.preventDefault()
     if (!ok) return
     setBusy(true); setErr('')
     const { error } = await supabase.rpc('invoice_create', {
-      p_token: token, p_service: s.id, p_member: who === 'all' ? null : Number(who), p_shared: who === 'all',
-      p_partner: p ? p.id : null, p_client: client, p_followers: s.per_followers ? Number(followers) : null,
+      p_token: token, p_service: s.id, p_members: team.shared ? [] : team.ids, p_shared: team.shared,
+      p_partner: p ? p.id : null, p_client: client, p_followers: s.per_followers ? Number(followers) : null, p_unit: Number(unit),
     })
     setBusy(false)
     if (error) return setErr(errText(error))
-    setSid(''); setFollowers(''); setClient('')
+    setSid(''); setFollowers(''); setClient(''); setUnit('')
     onDone()
   }
 
   return (
     <form className="inv-line panel" onSubmit={submit}>
-      <label className="inv-f svc">Service
-        <select value={sid} onChange={(e) => setSid(e.target.value)} required>
-          <option value="">Choisir un service…</option>
-          {groups.map(([cat, list]) => (
-            <optgroup key={cat} label={cat}>
-              {list.map((x) => <option key={x.id} value={x.id}>{x.code} · {x.name} · {money(x.price)}{x.per_followers ? ` / ${x.per_followers} abonnés` : ''}</option>)}
-            </optgroup>
-          ))}
-        </select>
-      </label>
-      <label className="inv-f">Employé
-        <select value={who} onChange={(e) => setWho(e.target.value)} required>
-          <option value="">Choisir…</option>
-          <option value="all">Tout le monde (partagé)</option>
-          {staff.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-        </select>
-      </label>
+      <label className="inv-f svc">Service<ServiceSelect services={services} value={sid} onChange={pickService} /></label>
+      <div className="inv-f">Employés<MemberPick staff={staff} shared={team.shared} ids={team.ids} onChange={setTeam} /></div>
       <label className="inv-f">Partenaire
         <select value={pid} onChange={(e) => setPid(e.target.value)}>
           <option value="">Aucun</option>
           {partners.filter((x) => x.active).map((x) => <option key={x.id} value={x.id}>{x.name}{Number(x.discount) ? ` (−${x.discount} %)` : ''}</option>)}
         </select>
+      </label>
+      <label className="inv-f price">Prix{s?.per_followers ? ` / ${s.per_followers} abonnés` : ''}
+        <input type="number" min="0" step="1" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="—" disabled={!s} />
       </label>
       {s?.per_followers && (
         <label className="inv-f small">Abonnés du compte
@@ -76,45 +137,199 @@ function InvoiceLine({ token, services, staff, partners, onDone }) {
           <input value={client} onChange={(e) => setClient(e.target.value)} placeholder="Nom du client" />
         </label>
       )}
-      <div className="inv-f amount">
-        <span>Montant</span>
-        <output className={q ? 'on' : ''}>
-          {q ? money(q.paid) : '—'}
-          {q && q.discount > 0 && <small>−{q.discount} % sur {money(q.base)}</small>}
-          {q && q.remaining > 0 && <small>acompte, solde {money(q.remaining)} à la livraison</small>}
-          {q && s?.per_followers && <small>{q.qty} tranche{q.qty > 1 ? 's' : ''} de {s.per_followers} abonnés</small>}
-        </output>
-      </div>
+      <div className="inv-f amount"><span>Montant</span><Amount q={q} s={s} /></div>
       <button className="btn inv-ok" disabled={!ok || busy}><Check size={18} weight="bold" /> Valider</button>
+      {s && unit !== '' && Number(unit) !== Number(s.price) && <p className="inv-note">Prix modifié : catalogue {money(s.price)}</p>}
       {err && <p className="msg inv-err">{err}</p>}
     </form>
   )
 }
 
+/* ---------- Modification d'une ligne (motif obligatoire) ---------- */
+function InvoiceEdit({ token, inv, services, staff, partners, onClose, onSaved }) {
+  const [sid, setSid] = useState(String(inv.service_id ?? ''))
+  const [team, setTeam] = useState({ shared: inv.shared, ids: inv.shared ? [] : (inv.members ?? []).map((m) => m.id) })
+  const [pid, setPid] = useState(inv.partner_id ? String(inv.partner_id) : '')
+  const [followers, setFollowers] = useState(inv.per_followers ? String(inv.qty * inv.per_followers) : '')
+  const [client, setClient] = useState(inv.client ?? '')
+  const [unit, setUnit] = useState(String(Number(inv.unit)))
+  const [reason, setReason] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const s = services.find((x) => String(x.id) === sid)
+  const p = partners.find((x) => String(x.id) === pid)
+  const q = quote(s, p, followers, unit)
+  // les membres deja sur la ligne restent choisissables meme s'ils ne sont plus dans la liste
+  const people = useMemo(() => {
+    const extra = (inv.members ?? []).filter((m) => !staff.some((x) => x.id === m.id))
+    return [...staff, ...extra]
+  }, [staff, inv.members])
+
+  function pickService(v) {
+    setSid(v)
+    const x = services.find((y) => String(y.id) === v)
+    if (x) setUnit(String(Number(x.price)))
+  }
+
+  async function save(e) {
+    e.preventDefault()
+    if (!reason.trim()) return setErr('Indique pourquoi la ligne est modifiée.')
+    setBusy(true); setErr('')
+    const { error } = await supabase.rpc('invoice_update', {
+      p_token: token, p_id: inv.id, p_service: Number(sid), p_members: team.shared ? [] : team.ids, p_shared: team.shared,
+      p_partner: pid ? Number(pid) : null, p_client: client, p_followers: s?.per_followers ? Number(followers) : null,
+      p_unit: unit === '' ? null : Number(unit), p_reason: reason,
+    })
+    setBusy(false)
+    if (error) return setErr(errText(error))
+    onSaved()
+  }
+
+  return (
+    <Modal title={`Modifier la ligne ${inv.code}`} onClose={onClose} wide>
+      <form className="form" onSubmit={save}>
+        <label>Service<ServiceSelect services={services} value={sid} onChange={pickService} keepId={inv.service_id} /></label>
+        <div className="form-2">
+          <div className="lbl">Employés<MemberPick staff={people} shared={team.shared} ids={team.ids} onChange={setTeam} /></div>
+          <label>Partenaire
+            <select value={pid} onChange={(e) => setPid(e.target.value)}>
+              <option value="">Aucun</option>
+              {partners.filter((x) => x.active || String(x.id) === pid).map((x) => <option key={x.id} value={x.id}>{x.name}{Number(x.discount) ? ` (−${x.discount} %)` : ''}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="form-2">
+          <label>Prix du service{s?.per_followers ? ` (par ${s.per_followers} abonnés)` : ''}<input type="number" min="0" value={unit} onChange={(e) => setUnit(e.target.value)} /></label>
+          {s?.per_followers
+            ? <label>Abonnés du compte<input type="number" min="0" value={followers} onChange={(e) => setFollowers(e.target.value)} /></label>
+            : <label>Client<input value={client} onChange={(e) => setClient(e.target.value)} placeholder="Nom du client" /></label>}
+        </div>
+        <div className="inv-f amount"><span>Nouveau montant</span><Amount q={q} s={s} /></div>
+        {inv.done && inv.statuses?.length > 0 && <p className="hint-line">Commande déjà validée : la ligne reste payée en entier.</p>}
+        <label>Motif de la modification (obligatoire)
+          <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex : erreur de prix, oubli d'un employé, remise négociée…" required />
+        </label>
+        {err && <p className="msg">{err}</p>}
+        <div className="row"><button className="btn" disabled={busy || !reason.trim() || !sid}><Check size={16} /> Enregistrer la modification</button><button type="button" className="btn ghost" onClick={onClose}>Annuler</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+/* ---------- Historique d'une ligne ---------- */
+const fmtVal = (f, v) => (v == null || v === '' ? '—' : /Prix|Total/.test(f) ? money(v) : String(v))
+function History({ inv, onClose }) {
+  return (
+    <Modal title={`Historique ${inv.code}`} onClose={onClose}>
+      <ol className="hist">
+        {(inv.history ?? []).map((h, k) => (
+          <li key={k} className={`hist-${h.action}`}>
+            <div className="hist-head"><b>{h.action === 'creation' ? 'Créée' : h.action === 'modification' ? 'Modifiée' : 'Supprimée'}</b><span>{fmtDayTime(h.at)}{h.by ? ` · ${h.by}` : ''}</span></div>
+            {h.reason && <p className="hist-reason">« {h.reason} »</p>}
+            {h.changes?.length > 0 && (
+              <ul className="hist-ch">{h.changes.map((c, j) => <li key={j}><span>{c.field}</span> <s>{fmtVal(c.field, c.from)}</s> → <b>{fmtVal(c.field, c.to)}</b></li>)}</ul>
+            )}
+          </li>
+        ))}
+        {!inv.history?.length && <li className="muted">Pas d'historique (ligne créée avant le journal).</li>}
+      </ol>
+    </Modal>
+  )
+}
+
+const teamCell = (i) => (i.shared
+  ? <span className="tag wait"><UsersThree size={12} /> Tout le monde</span>
+  : i.members?.length > 1 ? <span title="CA partagé à parts égales">{i.member} <small className="muted">({i.members.length} parts)</small></span> : i.member || '—')
+
 /* ---------- Liste des factures ---------- */
-export function InvoiceTable({ list, isBoss, onDelete }) {
+export function InvoiceTable({ list, onEdit, onDelete, onHistory }) {
   if (!list) return <div className="card skeleton" style={{ height: 160 }} />
   if (!list.length) return <div className="empty"><strong>Aucune facture</strong><p>Les lignes validées apparaissent ici jusqu'à la clôture de la semaine.</p></div>
+  const tools = onEdit || onDelete || onHistory
   return (
     <div className="card table-card">
       <table className="inv-table">
-        <thead><tr><th>Service</th><th>Employé</th><th>Partenaire / client</th><th>Total</th><th>Encaissé</th><th>Suivi</th><th>Date</th>{onDelete && isBoss && <th />}</tr></thead>
+        <thead><tr><th>Service</th><th>Employés</th><th>Partenaire / client</th><th>Total</th><th>Encaissé</th><th>Suivi</th><th>Date</th>{tools && <th />}</tr></thead>
         <tbody>
-          {list.map((i) => (
-            <tr key={i.id}>
-              <td><b className="inv-code">{i.code}</b> {i.label}{i.qty > 1 ? ` ×${i.qty}` : ''}</td>
-              <td>{i.shared ? <span className="tag wait"><UsersThree size={12} /> Tout le monde</span> : i.member || '—'}</td>
-              <td>{i.partner ? <span className="tag ok"><Handshake size={12} /> {i.partner}{Number(i.discount) ? ` −${i.discount} %` : ''}</span> : i.client || '—'}</td>
-              <td>{money(i.total)}</td>
-              <td>{money(i.paid)}{i.remaining > 0 && <small className="inv-rest">solde {money(i.remaining)}</small>}</td>
-              <td>{i.statuses?.length ? <span className={`tag ${i.done ? 'ok' : 'wait'}`}>{i.done ? 'Terminée' : i.statuses[i.status]}</span> : <span className="tag off">—</span>}</td>
-              <td className="muted">{fmtDayTime(i.created_at)}<small>{i.by}</small></td>
-              {onDelete && isBoss && <td><button className="icon-btn" title="Supprimer" onClick={() => onDelete(i)}><Trash size={16} /></button></td>}
-            </tr>
-          ))}
+          {list.map((i) => {
+            const edited = i.history?.some((h) => h.action === 'modification')
+            return (
+              <tr key={i.id}>
+                <td><b className="inv-code">{i.code}</b> {i.label}{i.qty > 1 ? ` ×${i.qty}` : ''}{edited && <button className="tag edit-tag" onClick={() => onHistory?.(i)} title="Voir les modifications">modifiée</button>}</td>
+                <td>{teamCell(i)}</td>
+                <td>{i.partner ? <span className="tag ok"><Handshake size={12} /> {i.partner}{Number(i.discount) ? ` −${i.discount} %` : ''}</span> : i.client || '—'}</td>
+                <td>{money(i.total)}</td>
+                <td>{money(i.paid)}{i.remaining > 0 && <small className="inv-rest">solde {money(i.remaining)}</small>}</td>
+                <td>{i.statuses?.length ? <span className={`tag ${i.done ? 'ok' : 'wait'}`}>{i.done ? 'Terminée' : i.statuses[i.status]}</span> : <span className="tag off">—</span>}</td>
+                <td className="muted">{fmtDayTime(i.created_at)}<small>{i.by}</small></td>
+                {tools && (
+                  <td className="nowrap">
+                    {onHistory && <button className="icon-btn" title="Historique" onClick={() => onHistory(i)}><ClockCounterClockwise size={16} /></button>}
+                    {onEdit && <button className="icon-btn" title="Modifier" onClick={() => onEdit(i)}><PencilSimple size={16} /></button>}
+                    {onDelete && <button className="icon-btn" title="Supprimer" onClick={() => onDelete(i)}><Trash size={16} /></button>}
+                  </td>
+                )}
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>
+  )
+}
+
+/* ---------- Lignes supprimees ---------- */
+export function DeletedTable({ list, onHistory }) {
+  if (!list?.length) return null
+  return (
+    <>
+      <h2 className="sec-title"><Trash size={18} /> Lignes supprimées ({list.length})</h2>
+      <div className="card table-card">
+        <table className="inv-table deleted">
+          <thead><tr><th>Service</th><th>Employés</th><th>Montant</th><th>Motif</th><th>Supprimée</th><th /></tr></thead>
+          <tbody>
+            {list.map((i) => (
+              <tr key={i.id}>
+                <td><s><b className="inv-code">{i.code}</b> {i.label}</s></td>
+                <td><s>{i.shared ? 'Tout le monde' : i.member || '—'}</s></td>
+                <td><s>{money(i.paid)}</s></td>
+                <td className="del-reason">« {i.delete_reason} »</td>
+                <td className="muted">{fmtDayTime(i.deleted_at)}<small>par {i.deleted_by ?? '—'}</small></td>
+                <td><button className="icon-btn" title="Historique" onClick={() => onHistory(i)}><ClockCounterClockwise size={16} /></button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
+/* ---------- Abonnements de la tablette ---------- */
+export function SubsTable({ list }) {
+  if (!list?.length) return null
+  const total = list.reduce((a, x) => a + Number(x.amount), 0)
+  return (
+    <>
+      <h2 className="sec-title"><Television size={18} /> Abonnements tablette ({list.length}) · {money(total)}</h2>
+      <div className="card table-card">
+        <table className="inv-table">
+          <thead><tr><th>Bouquet</th><th>Client</th><th>Durée</th><th>Encaissé par</th><th>Montant</th><th>Date</th></tr></thead>
+          <tbody>
+            {list.map((x) => (
+              <tr key={x.id}>
+                <td><b className="inv-code">{bouquetOf(x.bouquet)?.code ?? 'ABO'}</b> {bouquetOf(x.bouquet)?.label ?? 'Abonnement'}</td>
+                <td>{x.client}{x.partner && <span className="tag ok" style={{ marginLeft: 6 }}><Handshake size={12} /> {x.partner}</span>}</td>
+                <td className="muted">{periodOf(x.period)?.label ?? (x.months ? `${x.months} mois` : `${x.weeks} sem.`)}</td>
+                <td>{x.by ?? '—'}</td>
+                <td>{x.gift ? <span className="tag wait"><Gift size={12} /> Offert</span> : money(x.amount)}</td>
+                <td className="muted">{fmtDayTime(x.created_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }
 
@@ -208,19 +423,41 @@ export function WeekPicker({ token, value, onChange, current = 'Semaine en cours
   )
 }
 
+// Lignes, lignes supprimees et abonnements d'une semaine (null = semaine en cours)
+function useWeekData(token, week, enabled = true) {
+  const [d, setD] = useState({ list: null, deleted: [], subs: [] })
+  const [err, setErr] = useState('')
+  const load = useCallback(async () => {
+    if (!enabled) return setD({ list: [], deleted: [], subs: [] })
+    const [l, x, a] = await Promise.all([
+      supabase.rpc('invoice_list', { p_token: token, p_week: week }),
+      supabase.rpc('invoice_deleted', { p_token: token, p_week: week }),
+      supabase.rpc('sub_week_list', { p_token: token, p_week: week }),
+    ])
+    if (l.error) return setErr(errText(l.error))
+    setErr(x.error || a.error ? errText(x.error || a.error) : '')
+    setD({ list: l.data ?? [], deleted: x.data ?? [], subs: a.data ?? [] })
+  }, [token, week, enabled])
+  useEffect(() => { load() }, [load])
+  return { ...d, err, load }
+}
+
 function Archives({ token }) {
   const [week, setWeek] = useState(null)
-  const [list, setList] = useState(null)
-  useEffect(() => {
-    if (!week) return setList([])
-    setList(null)
-    supabase.rpc('invoice_list', { p_token: token, p_week: week }).then(({ data }) => setList(data ?? []))
-  }, [token, week])
-  const total = (list ?? []).reduce((a, i) => a + Number(i.paid), 0)
+  const [hist, setHist] = useState(null)
+  const { list, deleted, subs } = useWeekData(token, week, !!week)
+  const total = (list ?? []).reduce((a, i) => a + Number(i.paid), 0) + subs.reduce((a, x) => a + Number(x.amount), 0)
   return (
     <>
-      <div className="filters"><WeekPicker token={token} value={week} onChange={setWeek} current={null} />{week && list && <span className="muted">{list.length} factures · {money(total)} encaissés</span>}</div>
-      {week ? <InvoiceTable list={list} /> : <div className="empty"><strong>Choisis une semaine</strong><p>Chaque clôture de compta archive les factures de la semaine ici.</p></div>}
+      <div className="filters"><WeekPicker token={token} value={week} onChange={setWeek} current={null} />{week && list && <span className="muted">{list.length} factures · {subs.length} abonnements · {money(total)} encaissés</span>}</div>
+      {week ? (
+        <>
+          <InvoiceTable list={list} onHistory={setHist} />
+          <SubsTable list={subs} />
+          <DeletedTable list={deleted} onHistory={setHist} />
+        </>
+      ) : <div className="empty"><strong>Choisis une semaine</strong><p>Chaque clôture de compta archive les factures de la semaine ici.</p></div>}
+      {hist && <History inv={hist} onClose={() => setHist(null)} />}
     </>
   )
 }
@@ -231,8 +468,11 @@ export default function Billing() {
   const [services, setServices] = useState([])
   const [staff, setStaff] = useState([])
   const [partners, setPartners] = useState([])
-  const [list, setList] = useState(null)
-  const [err, setErr] = useState('')
+  const [edit, setEdit] = useState(null)
+  const [hist, setHist] = useState(null)
+  const [refErr, setRefErr] = useState('')
+  const { list, deleted, subs, err: listErr, load } = useWeekData(token, null)
+  const err = refErr || listErr
 
   const loadRefs = useCallback(async () => {
     const [s, m, p] = await Promise.all([
@@ -240,23 +480,22 @@ export default function Billing() {
       supabase.rpc('pay_staff', { p_token: token }),
       supabase.rpc('partner_list', { p_token: token }),
     ])
-    if (s.error) return setErr(errText(s.error))
+    if (s.error) return setRefErr(errText(s.error))
     setServices(s.data ?? []); setStaff(m.data ?? []); setPartners(p.data ?? [])
   }, [token])
-  const load = useCallback(() => supabase.rpc('invoice_list', { p_token: token, p_week: null }).then(({ data, error }) => {
-    if (error) return setErr(errText(error))
-    setList(data ?? [])
-  }), [token])
-  useEffect(() => { loadRefs(); load() }, [loadRefs, load])
+  useEffect(() => { loadRefs() }, [loadRefs])
 
   async function del(i) {
-    if (!await ask(`Supprimer la facture ${i.code} de ${money(i.total)} ? Le chiffre d'affaires associé est retiré.`)) return
-    const { error } = await supabase.rpc('invoice_delete', { p_token: token, p_id: i.id })
+    const reason = await askText(`Supprimer la ligne ${i.code} (${money(i.paid)}) ?\nLe chiffre d'affaires est retiré de la compta et des salaires. La ligne reste visible dans « Lignes supprimées ».`,
+      { placeholder: 'Motif de la suppression (obligatoire)', ok: 'Supprimer', danger: true })
+    if (!reason) return
+    const { error } = await supabase.rpc('invoice_delete', { p_token: token, p_id: i.id, p_reason: reason })
     if (error) return notify(errText(error))
     load()
   }
 
-  const total = (list ?? []).reduce((a, i) => a + Number(i.paid), 0)
+  const subTotal = subs.reduce((a, x) => a + Number(x.amount), 0)
+  const total = (list ?? []).reduce((a, i) => a + Number(i.paid), 0) + subTotal
   const rest = (list ?? []).reduce((a, i) => a + (i.done ? 0 : Number(i.remaining)), 0)
 
   return (
@@ -274,17 +513,21 @@ export default function Billing() {
       {tab === 'week' && (
         <>
           <div className="mini-grid">
-            <Mini accent icon={CurrencyDollar} label="Encaissé cette semaine" value={money(total)} />
+            <Mini accent icon={CurrencyDollar} label="Encaissé cette semaine" value={money(total)} hint={subTotal ? `dont ${money(subTotal)} d'abonnements` : null} />
             <Mini icon={Receipt} label="Factures" value={list?.length ?? '…'} />
             <Mini icon={Package} label="Soldes à encaisser" value={money(rest)} />
             <Mini icon={Handshake} label="Partenaires actifs" value={partners.filter((p) => p.active).length} />
           </div>
           <InvoiceLine token={token} services={services} staff={staff} partners={partners} onDone={load} />
-          <InvoiceTable list={list} isBoss={isBoss} onDelete={del} />
+          <InvoiceTable list={list} onEdit={setEdit} onDelete={del} onHistory={setHist} />
+          <SubsTable list={subs} />
+          <DeletedTable list={deleted} onHistory={setHist} />
         </>
       )}
       {tab === 'arch' && <Archives token={token} />}
       {tab === 'svc' && <Services token={token} isBoss={isBoss} services={services} reload={loadRefs} />}
+      {edit && <InvoiceEdit token={token} inv={edit} services={services} staff={staff} partners={partners} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load() }} />}
+      {hist && <History inv={hist} onClose={() => setHist(null)} />}
     </>
   )
 }

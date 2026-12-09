@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
 import { errText, fmtDayTime } from '../lib/compta'
-import { WeekPicker, InvoiceTable } from './Billing'
+import { WeekPicker, InvoiceTable, SubsTable } from './Billing'
 import { ask, notify } from '../lib/dialog'
 
 function Line({ label, value, sign, strong, hint, tone }) {
@@ -21,16 +21,18 @@ export default function Accounting() {
   const [week, setWeek] = useState(null)
   const [c, setC] = useState(null)
   const [inv, setInv] = useState(null)
+  const [subs, setSubs] = useState([])
   const [err, setErr] = useState('')
   const [k, setK] = useState(0)
   const load = useCallback(async () => {
     setErr('')
-    const [r, i] = await Promise.all([
+    const [r, i, a] = await Promise.all([
       supabase.rpc('compta_get', { p_token: token, p_week: week }),
       supabase.rpc('invoice_list', { p_token: token, p_week: week }),
+      supabase.rpc('sub_week_list', { p_token: token, p_week: week }),
     ])
     if (r.error) return setErr(errText(r.error))
-    setC(r.data); setInv(i.data ?? [])
+    setC(r.data); setInv(i.data ?? []); setSubs(a.data ?? [])
   }, [token, week])
   useEffect(() => { load() }, [load])
 
@@ -83,6 +85,7 @@ export default function Accounting() {
       )}
       <h2 className="sec-title">Factures de la semaine</h2>
       <InvoiceTable list={inv} />
+      <SubsTable list={subs} />
     </>
   )
 }
