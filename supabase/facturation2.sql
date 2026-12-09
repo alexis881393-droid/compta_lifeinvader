@@ -4,7 +4,8 @@
 --  * prix du service modifiable sur la ligne
 --  * chaque ligne est modifiable, avec un motif obligatoire (historique conserve)
 --  * une ligne supprimee reste visible (barree) avec son motif, mais ne compte plus
---  * les abonnements de la tablette comptent tous dans la compta de la semaine en cours
+--  * les abonnements de la tablette comptent tous dans la compta de la semaine en cours,
+--    dans le CA de l'entreprise uniquement (pas dans le CA d'un employe, donc pas de prime dessus)
 
 -- ---------- Colonnes et journal ----------
 alter table public.invoices add column if not exists members bigint[] not null default '{}';
@@ -338,13 +339,11 @@ begin
   v_ca := v_inv + v_sub;
   select coalesce(sum(amount), 0) into v_chg from charges where week_id is not distinct from p_week;
 
-  -- CA par employe (parts de factures + abonnements encaisses)
+  -- CA par employe : seulement les parts de factures.
+  -- Les abonnements comptent dans le CA de l'entreprise mais ne sont attribues a personne.
   with per as (
-    select member_id, sum(amount) as amount from (
-      select member_id, amount from ca_entries where week_id is not distinct from p_week
-      union all
-      select member_id, amount from sub_payments where week_id is not distinct from p_week
-    ) x where member_id is not null group by member_id
+    select member_id, sum(amount) as amount from ca_entries
+    where week_id is not distinct from p_week and member_id is not null group by member_id
   ), m as (
     select mm.id, coalesce(nullif(mm.full_name, ''), mm.username) as name, mm.social_score,
            coalesce(p.amount, 0) as ca, pay_grid(mm.social_score) as g
