@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { MagnifyingGlass, Copy, Check, Newspaper, BookOpenText, UserCirclePlus, CurrencyDollar, Hourglass, ArrowUp, ArrowDown, Trash, UploadSimple, Star, Megaphone, Crop, FilmSlate } from '@phosphor-icons/react'
+import { MagnifyingGlass, Copy, Check, Newspaper, BookOpenText, UserCirclePlus, CurrencyDollar, Hourglass, ArrowUp, ArrowDown, Trash, UploadSimple, Star, Megaphone, Crop, FilmSlate, Gift } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
@@ -67,12 +67,16 @@ function Subscribers({ token, isBoss }) {
   const bqOf = (u) => pick[u.id] ?? u.wanted?.[0] ?? 'mag'
   const mOf = (u) => months[u.id] ?? 1
 
-  async function activate(u) {
+  async function activate(u, gift) {
     const b = bouquetOf(bqOf(u))
     const m = mOf(u)
-    if (!confirm(`Encaisser ${money(priceOf(prices, b.key) * m)} pour ${m} mois de ${b.label} pour ${u.display_name || u.username} ?`)) return
-    const { error } = await supabase.rpc('sub_activate_bouquet', { p_token: token, p_user: u.id, p_bouquet: b.key, p_months: m })
-    if (error) return alert(error.message.includes('sub_activate_bouquet') ? 'Installe d’abord supabase/bouquets.sql dans Supabase (SQL Editor).' : error.message)
+    const who = u.display_name || u.username
+    if (!confirm(gift
+      ? `Offrir ${m} mois de ${b.label} à ${who} ? (gratuit, rien n'est compté dans la compta)`
+      : `Encaisser ${money(priceOf(prices, b.key) * m)} pour ${m} mois de ${b.label} pour ${who} ?`)) return
+    const { error } = await supabase.rpc('sub_activate_bouquet', { p_token: token, p_user: u.id, p_bouquet: b.key, p_months: m, ...(gift ? { p_gift: true } : {}) })
+    if (error) return alert(error.message.includes('sub_activate_bouquet')
+      ? `Installe d’abord ${gift ? 'supabase/cadeaux.sql' : 'supabase/bouquets.sql'} dans Supabase (SQL Editor).` : error.message)
     load()
   }
   async function cancel(u, k) {
@@ -163,6 +167,7 @@ function Subscribers({ token, isBoss }) {
                   {[1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{m} mois</option>)}
                 </select>
                 <button className="btn small" onClick={() => activate(u)}>Encaisser {money(priceOf(prices, bqOf(u)) * mOf(u))}</button>
+                <button className="btn small ghost" onClick={() => activate(u, true)} title="Activer gratuitement, sans rien compter dans la compta"><Gift size={15} weight="fill" /> Offrir</button>
                 <button className="btn small ghost" onClick={() => suspend(u)}>{u.suspended ? 'Réactiver' : 'Suspendre'}</button>
                 {isBoss && <button className="icon-btn" title="Supprimer" onClick={() => del(u)}><Trash size={16} /></button>}
               </div>

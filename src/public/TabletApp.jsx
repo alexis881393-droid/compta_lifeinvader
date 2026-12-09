@@ -516,8 +516,8 @@ function Profile({ token, user, onUser, toast }) {
           {pays?.map((p) => (
             <div key={p.id} className="pay-row">
               <span className="pay-ico"><Receipt size={18} /></span>
-              <div><strong>{p.bouquet ? `${bouquetOf(p.bouquet)?.label ?? p.bouquet} · ${p.months} mois` : `${p.weeks} semaine${p.weeks > 1 ? 's' : ''}`}</strong><small>{fmtLong(p.created_at)}{p.by ? `, encaissé par ${p.by}` : ''}</small></div>
-              <b>{money(p.amount)}</b>
+              <div><strong>{p.bouquet ? `${bouquetOf(p.bouquet)?.label ?? p.bouquet} · ${p.months} mois` : `${p.weeks} semaine${p.weeks > 1 ? 's' : ''}`}</strong><small>{fmtLong(p.created_at)}{p.by ? `, ${p.gift ? 'offert' : 'encaissé'} par ${p.by}` : ''}</small></div>
+              <b>{p.gift ? 'Offert' : money(p.amount)}</b>
             </div>
           ))}
         </div>
