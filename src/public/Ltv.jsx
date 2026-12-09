@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Play, CaretDown, CaretLeft, CaretRight, SpeakerHigh, SpeakerSlash, X, FilmSlate, SkipBack, SkipForward, Broadcast, Check } from '@phosphor-icons/react'
+import { Play, CaretDown, CaretLeft, CaretRight, SpeakerHigh, SpeakerSlash, X, FilmSlate, SkipBack, SkipForward, Broadcast, Check, LockSimple } from '@phosphor-icons/react'
 import { LTV_CATS, ltvCat, ytEmbed, ytThumb, ytCommand } from '../lib/ltv'
 
 const cover = (s, hq) => s.cover_url || ytThumb(s.episodes?.[0]?.youtube, hq)
@@ -74,7 +74,7 @@ function Hero({ s, onPlay }) {
         <h2>{s.title}</h2>
         {s.description && <p>{s.description}</p>}
         <div className="ltv-hero-actions">
-          <button className="ltv-btn play" onClick={() => onPlay(s, 0)}><Play size={22} weight="fill" /> Lecture</button>
+          <button className="ltv-btn play" onClick={() => onPlay(s, 0)}>{s.locked ? <LockSimple size={22} weight="fill" /> : <Play size={22} weight="fill" />} {s.locked ? 'Débloquer' : 'Lecture'}</button>
           {s.episodes.length > 1 && <Episodes s={s} up onPick={(i) => onPlay(s, i)} />}
           <span className="ltv-hero-meta">{epCount(s)}</span>
         </div>
@@ -103,7 +103,7 @@ function Preview({ p, onPlay, onClose }) {
       </div>
       <div className="ltv-pop-body">
         <div className="ltv-pop-actions">
-          <button className="ltv-round play" onClick={(e) => { e.stopPropagation(); onPlay(s, 0) }} aria-label="Lecture"><Play size={20} weight="fill" /></button>
+          <button className="ltv-round play" onClick={(e) => { e.stopPropagation(); onPlay(s, 0) }} aria-label="Lecture">{s.locked ? <LockSimple size={18} weight="fill" /> : <Play size={20} weight="fill" />}</button>
           {s.episodes.length > 1 && <Episodes s={s} up={up} onPick={(i) => onPlay(s, i)} />}
         </div>
         <strong>{s.title}</strong>
@@ -151,6 +151,7 @@ function Tile({ s, onHover, onPlay }) {
   return (
     <button className="ltv-tile" onMouseEnter={enter} onMouseLeave={leave} onClick={() => onPlay(s, 0)}>
       <img src={cover(s)} alt="" loading="lazy" draggable={false} />
+      {s.locked && <span className="ltv-lock"><LockSimple size={15} weight="fill" /> Life TV+</span>}
       <span className="ltv-tile-txt"><strong>{s.title}</strong><small>{epCount(s)}</small></span>
     </button>
   )
@@ -225,7 +226,7 @@ export function Player({ s, index, onIndex, onClose }) {
   )
 }
 
-export default function LtvPlus({ list }) {
+export default function LtvPlus({ list, onLocked }) {
   const [pop, setPop] = useState(null)
   const [play, setPlay] = useState(null)
   // l'apercu se ferme quand on fait defiler
@@ -237,7 +238,7 @@ export default function LtvPlus({ list }) {
   }, [pop])
 
   const hero = useMemo(() => list?.find((s) => s.featured) || list?.[0], [list])
-  const open = (s, i) => { setPop(null); setPlay({ s, i }) }
+  const open = (s, i) => { setPop(null); if (s.locked) return onLocked?.(); setPlay({ s, i }) }
   const closePlayer = useCallback(() => setPlay(null), [])
 
   if (!list) return <div className="ltv"><div className="ltv-hero sk skeleton" /></div>

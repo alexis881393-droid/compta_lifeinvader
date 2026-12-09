@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   House, BookOpenText, BookmarkSimple, UserCircle, SignOut, MagnifyingGlass, ArrowsClockwise,
   ArrowLeft, MagnifyingGlassPlus, MagnifyingGlassMinus, CalendarCheck, Receipt, LockKey, Check, X, Sparkle, Smiley,
-  Megaphone, ArrowRight, ArrowSquareOut, PushPin, Star, Play, FilmSlate, Crown,
+  Megaphone, ArrowRight, ArrowSquareOut, PushPin, Star, Play, FilmSlate, Crown, LockSimple, Gift,
 } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { money } from '../lib/perms'
@@ -10,26 +10,14 @@ import ImageDrop from '../components/ImageDrop'
 import Modal from '../components/Modal'
 import { UNIVERSES, universeOf } from '../lib/universes'
 import LtvPlus, { Player as LtvPlayer } from './Ltv'
+import { Upsell, MyBouquets } from './Bouquets'
+import { bouquetOf } from '../lib/bouquets'
 import { ltvCat, ytThumb } from '../lib/ltv'
 
 const READ_KEY = 'li_pub_read'
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 const fmtLong = (d) => new Date(d).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 const nf = (n) => Number(n || 0).toLocaleString('fr-FR')
-
-function useNow(ms = 30000) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t) }, [ms])
-  return now
-}
-
-function remaining(until, now) {
-  const ms = Math.max(0, new Date(until).getTime() - now)
-  const d = Math.floor(ms / 86400000)
-  const h = Math.floor((ms % 86400000) / 3600000)
-  const m = Math.floor((ms % 3600000) / 60000)
-  return { ms, d, h, m, label: d > 0 ? `${d} j ${h} h` : h > 0 ? `${h} h ${m} min` : `${m} min` }
-}
 
 function Avatar({ user, size = 40 }) {
   const name = user.display_name || user.username || '?'
@@ -41,23 +29,6 @@ function Avatar({ user, size = 40 }) {
 }
 
 /* ---------- Anneau du compte a rebours ---------- */
-function Ring({ until, size = 120 }) {
-  const now = useNow()
-  const r = remaining(until, now)
-  const pct = Math.min(1, r.ms / (7 * 86400000))
-  const R = 52
-  const C = 2 * Math.PI * R
-  return (
-    <div className="ring" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 120 120" aria-hidden>
-        <circle cx="60" cy="60" r={R} className="ring-bg" />
-        <circle cx="60" cy="60" r={R} className="ring-fg" strokeDasharray={C} strokeDashoffset={C * (1 - pct)} />
-      </svg>
-      <div className="ring-in"><strong>{r.d > 0 ? r.d : r.h}</strong><small>{r.d > 0 ? (r.d > 1 ? 'jours' : 'jour') : 'heures'}</small></div>
-    </div>
-  )
-}
-
 /* ---------- Cartes ---------- */
 function FavBtn({ p, onFav }) {
   return (
@@ -117,12 +88,14 @@ function Card({ p, isNew, onOpen, onFav, onReact }) {
   const thumb = p.cover_url || p.preview?.[0]
   const u = universeOf(p.universe)
   return (
-    <article className="poster" style={u ? { '--c': u.color } : undefined} onClick={() => onOpen(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(p)}>
+    <article className={`poster${p.locked ? ' locked' : ''}`} style={u ? { '--c': u.color } : undefined} onClick={() => onOpen(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(p)}>
       <div className="poster-cover">
         {thumb ? <img src={thumb} alt={p.title} loading="lazy" draggable={false} /> : <span className="pcard-ph"><BookOpenText size={40} weight="duotone" /></span>}
         <span className="poster-spine" />
         <span className="poster-shine" />
         {isNew && <span className="new-dot">Nouveau</span>}
+        {p.locked && <span className="poster-lock"><LockSimple size={22} weight="fill" /><b>Life Magazine</b></span>}
+        {p.free && <span className="poster-free"><Gift size={13} weight="fill" /> Offert</span>}
         <FavBtn p={p} onFav={onFav} />
       </div>
       <div className="poster-info">
@@ -484,8 +457,6 @@ function Home({ side, onPickInfl, children, ...feedProps }) {
 }
 
 function Profile({ token, user, onUser, toast }) {
-  const now = useNow()
-  const r = remaining(user.sub_until, now)
   const [f, setF] = useState({ display: user.display_name ?? '', phone: user.phone ?? '', avatar: user.avatar_url ?? '' })
   const [pw, setPw] = useState({ old: '', next: '', confirm: '' })
   const [pwErr, setPwErr] = useState('')
@@ -515,20 +486,13 @@ function Profile({ token, user, onUser, toast }) {
   return (
     <div className="profile">
       <section className="p-card p-sub">
-        <div className="p-sub-main">
-          <Ring until={user.sub_until} size={150} />
-          <div>
-            <span className="p-state"><Check size={14} weight="bold" /> Abonnement actif</span>
-            <h2>{r.label} restants</h2>
-            <p>Ton accès se termine le <b>{fmtLong(user.sub_until)}</b>.</p>
-          </div>
-        </div>
+        <h3>Mes bouquets</h3>
+        <MyBouquets user={user} token={token} onUser={onUser} toast={toast} />
         <div className="p-sub-facts">
           <div><CalendarCheck size={20} /><small>Membre depuis</small><strong>{user.created_at ? fmtDate(user.created_at) : '-'}</strong></div>
-          <div><Receipt size={20} /><small>Prix de la semaine</small><strong>{money(user.price)}</strong></div>
+          <div><Receipt size={20} /><small>Bouquets actifs</small><strong>{user.subs?.length ?? 0}</strong></div>
           <div><Receipt size={20} /><small>Total payé</small><strong>{money(totalPaid)}</strong></div>
         </div>
-        <div className="p-renew"><strong>Renouveler</strong><p>{user.contact} Donne ton pseudo <b>@{user.username}</b> à l'employé.</p></div>
         <h3>Historique des paiements</h3>
         {pays === null && <div className="pay-row skeleton" style={{ height: 52 }} />}
         {pays?.length === 0 && <p className="col-empty">Aucun paiement enregistré.</p>}
@@ -536,7 +500,7 @@ function Profile({ token, user, onUser, toast }) {
           {pays?.map((p) => (
             <div key={p.id} className="pay-row">
               <span className="pay-ico"><Receipt size={18} /></span>
-              <div><strong>{p.weeks} semaine{p.weeks > 1 ? 's' : ''}</strong><small>{fmtLong(p.created_at)}{p.by ? `, encaissé par ${p.by}` : ''}</small></div>
+              <div><strong>{p.bouquet ? `${bouquetOf(p.bouquet)?.label ?? p.bouquet} · ${p.months} mois` : `${p.weeks} semaine${p.weeks > 1 ? 's' : ''}`}</strong><small>{fmtLong(p.created_at)}{p.by ? `, encaissé par ${p.by}` : ''}</small></div>
               <b>{money(p.amount)}</b>
             </div>
           ))}
@@ -572,12 +536,12 @@ function Profile({ token, user, onUser, toast }) {
 function buildNews(ann, feed, ltv) {
   const mags = (feed ?? []).map((p) => ({
     key: `m${p.id}`, auto: true, title: p.title, body: p.summary, image_url: p.cover_url || p.preview?.[0],
-    button_kind: 'magazine', button_target: String(p.id), button_label: 'Lire le magazine',
+    button_kind: 'magazine', button_target: String(p.id), button_label: p.locked ? 'Débloquer avec Life Magazine' : 'Lire le magazine',
     created_at: p.published_at, category: universeOf(p.universe)?.label, category_color: universeOf(p.universe)?.color, pub: p,
   }))
   const vids = (ltv ?? []).filter((v) => v.episodes?.length).map((v) => ({
     key: `v${v.id}`, auto: 'video', title: v.title, body: v.description, image_url: v.cover_url || ytThumb(v.episodes[0].youtube),
-    button_kind: 'video', button_target: String(v.id), button_label: 'Regarder', created_at: v.created_at,
+    button_kind: 'video', button_target: String(v.id), button_label: v.locked ? 'Débloquer avec Life TV+' : 'Regarder', created_at: v.created_at,
     category: ltvCat(v.category)?.label, category_color: ltvCat(v.category)?.color, series: v,
   }))
   const own = (ann ?? []).map((a) => ({ ...a, key: `a${a.id}` }))
@@ -691,6 +655,9 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
   const [ann, setAnn] = useState(null)
   const [ltv, setLtv] = useState(null)
   const [video, setVideo] = useState(null)
+  const [upsell, setUpsell] = useState(null)
+  const userRef = useRef(user)
+  userRef.current = user
   const [uni, setUni] = useState(null)
   const [feed, setFeed] = useState(null)
   const [side, setSide] = useState({ ads: null, influencers: null })
@@ -716,14 +683,15 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
     ])
     supabase.rpc('pub_announcements', { p_token: token }).then(({ data, error }) => { if (!error || !silent) keep(setAnn, data ?? []) })
     supabase.rpc('pub_ltv', { p_token: token }).then(({ data, error }) => { if (!error || !silent) keep(setLtv, (data ?? []).filter((v) => v.episodes?.length)) })
+    supabase.rpc('pub_me', { p_token: token }).then(({ data }) => { if (data && JSON.stringify(data) !== JSON.stringify(userRef.current)) onUser(data) })
     setSpin(false)
     if (f.error) {
-      if (!silent || /session|abonnement/.test(f.error.message)) onExpired()
+      if (!silent || /session|abonnement|suspendu/.test(f.error.message)) onExpired()
       return
     }
     keep(setFeed, (f.data ?? []).filter((p) => p.kind === 'magazine'))
     if (!s.error) keep(setSide, s.data ?? { ads: [], influencers: [] })
-  }, [token, onExpired])
+  }, [token, onExpired, onUser])
   useEffect(() => { load() }, [load])
 
   // Actualisation automatique : toutes les 20 s, et des qu'on revient sur l'onglet
@@ -754,7 +722,9 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
   const isNew = useCallback((p) => !readIds.has(p.id) && Date.now() - new Date(p.published_at).getTime() < 7 * 86400000, [readIds])
 
   async function openPub(p) {
+    if (p.locked) return setUpsell('mag')
     const { data, error } = await supabase.rpc('pub_read', { p_token: token, p_id: p.id })
+    if (error?.message === 'bouquet_requis') return setUpsell('mag')
     if (error) return toast('Impossible d’ouvrir cette publication.', true)
     setOpen({ ...data, fav: p.fav, reactions: p.reactions, my_reaction: p.my_reaction })
     const n = new Set(readIds); n.add(p.id)
@@ -791,7 +761,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
 
   const news = useMemo(() => (feed && ann ? buildNews(ann, feed, ltv) : null), [feed, ann, ltv])
   function newsAction(n) {
-    if (n.button_kind === 'video') return setVideo({ s: n.series, i: 0 })
+    if (n.button_kind === 'video') return n.series.locked ? setUpsell('tv') : setVideo({ s: n.series, i: 0 })
     if (n.button_kind === 'magazine') {
       const p = n.pub || feed?.find((x) => String(x.id) === String(n.button_target))
       if (!p) return toast('Ce magazine n’est pas encore disponible.', true)
@@ -838,7 +808,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
             <button className={`r-btn icon${spin ? ' spin' : ''}`} onClick={() => load()} aria-label="Actualiser"><ArrowsClockwise size={20} /></button>
             <button className="me-btn" onClick={() => setTab('profile')} aria-label="Mon profil">
               <Avatar user={user} size={42} />
-              <span><strong>{user.display_name || user.username}</strong><small>Abonné</small></span>
+              <span><strong>{user.display_name || user.username}</strong><small>{user.subs?.length ? 'Abonné' : 'Sans abonnement'}</small></span>
             </button>
           </div>
         </header>
@@ -846,12 +816,13 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
         <main className="app-body">
           {tab === 'news' && <Home side={side} onPickInfl={setInfl}><News items={news} q={q} onAction={newsAction} /></Home>}
           {tab === 'home' && <Home side={side} onPickInfl={setInfl}><Magazines feed={feed} q={q} setQ={setQ} uni={uni} setUni={setUni} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></Home>}
-          {tab === 'ltv' && <LtvPlus list={ltv} />}
+          {tab === 'ltv' && <LtvPlus list={ltv} onLocked={() => setUpsell('tv')} />}
           {tab === 'saved' && <div className="saved-wrap"><Feed saved feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></div>}
           {tab === 'profile' && <Profile token={token} user={user} onUser={onUser} toast={toast} />}
         </main>
       </div>
 
+      {upsell && <Upsell bouquet={upsell} user={user} token={token} onUser={onUser} onClose={() => setUpsell(null)} />}
       {video && <LtvPlayer s={video.s} index={video.i} onIndex={(i) => setVideo((v) => ({ ...v, i }))} onClose={() => setVideo(null)} />}
       {open?.kind === 'magazine' && <MagazineReader pub={open} onClose={close} onFav={toggleFav} onReact={react} />}
 

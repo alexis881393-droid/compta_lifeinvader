@@ -3,16 +3,19 @@ import { CurrencyDollar, ShieldCheck, Plus, Trash, Check } from '@phosphor-icons
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { PAGES, DEFAULT_PERMS, money } from '../lib/perms'
+import { BOUQUETS } from '../lib/bouquets'
 
 function Tarifs({ token }) {
-  const [price, setPrice] = useState('')
+  const [prices, setPrices] = useState(() => Object.fromEntries(BOUQUETS.map((b) => [b.key, String(b.price)])))
+  const [free, setFree] = useState('3')
   const [contact, setContact] = useState('')
   const [state, setState] = useState('')
 
   useEffect(() => {
     supabase.rpc('settings_get', { p_token: token }).then(({ data }) => {
       if (!data) return
-      setPrice(String(data.sub_week_price ?? 5000))
+      if (data.bouquet_prices) setPrices(Object.fromEntries(BOUQUETS.map((b) => [b.key, String(data.bouquet_prices[b.key] ?? b.price)])))
+      if (data.free_magazines != null) setFree(String(data.free_magazines))
       setContact(data.sub_contact ?? '')
     })
   }, [token])
@@ -20,10 +23,14 @@ function Tarifs({ token }) {
   async function save(e) {
     e.preventDefault()
     setState('…')
-    const n = Math.max(0, Math.round(Number(price) || 0))
-    const r1 = await supabase.rpc('settings_set', { p_token: token, p_key: 'sub_week_price', p_value: n })
-    const r2 = await supabase.rpc('settings_set', { p_token: token, p_key: 'sub_contact', p_value: contact })
-    setState(r1.error || r2.error ? (r1.error || r2.error).message : 'Enregistré')
+    const value = Object.fromEntries(BOUQUETS.map((b) => [b.key, Math.max(0, Math.round(Number(prices[b.key]) || 0))]))
+    const rs = await Promise.all([
+      supabase.rpc('settings_set', { p_token: token, p_key: 'bouquet_prices', p_value: value }),
+      supabase.rpc('settings_set', { p_token: token, p_key: 'free_magazines', p_value: Math.max(0, Math.round(Number(free) || 0)) }),
+      supabase.rpc('settings_set', { p_token: token, p_key: 'sub_contact', p_value: contact }),
+    ])
+    const err = rs.find((r) => r.error)?.error
+    setState(err ? err.message : 'Enregistré')
     setTimeout(() => setState(''), 2000)
   }
 
@@ -31,20 +38,27 @@ function Tarifs({ token }) {
     <section className="panel">
       <header className="panel-head">
         <span className="tile"><CurrencyDollar size={20} weight="duotone" /></span>
-        <div><h2>Tarifs</h2><p className="sub">Prix appliqués quand un employé encaisse un abonnement.</p></div>
+        <div><h2>Tarifs des bouquets</h2><p className="sub">Prix mensuels appliqués quand un employé encaisse un bouquet sur la tablette.</p></div>
       </header>
       <form className="form" onSubmit={save}>
-        <label>Prix de la semaine d'abonnement à la tablette ($)
-          <div className="money-input"><input type="number" min="0" step="100" value={price} onChange={(e) => setPrice(e.target.value)} required /><span>$ / semaine</span></div>
-        </label>
-        <label>Message affiché aux joueurs qui doivent payer
+        <div className="bq-prices">
+          {BOUQUETS.map((b) => (
+            <label key={b.key}>{b.code} · {b.label}{b.soon ? ' (bientôt)' : ''}
+              <div className="money-input"><input type="number" min="0" step="50" value={prices[b.key]} onChange={(e) => setPrices({ ...prices, [b.key]: e.target.value })} required /><span>$ / mois</span></div>
+            </label>
+          ))}
+          <label>Magazines offerts sans abonnement
+            <div className="money-input"><input type="number" min="0" max="50" value={free} onChange={(e) => setFree(e.target.value)} required /><span>premiers numéros</span></div>
+          </label>
+        </div>
+        <label>Message affiché aux joueurs pour payer
           <textarea rows={3} value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Ex : Passe à nos bureaux de Rockford Hills ou appelle le 555-0142." />
         </label>
         <div className="row">
           <button className="btn">Enregistrer les tarifs</button>
           {state && <span className="saved">{state === 'Enregistré' && <Check size={16} />} {state}</span>}
         </div>
-        <p className="hint-line">Aperçu : « {money(price)} par semaine ».</p>
+        <p className="hint-line">Séparément : {money(['mag', 'tv', 'news', 'music'].reduce((a, k) => a + (Number(prices[k]) || 0), 0))} / mois, contre {money(prices.full)} pour le bouquet complet.</p>
       </form>
     </section>
   )

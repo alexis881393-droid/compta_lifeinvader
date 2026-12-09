@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase'
 import { money } from '../lib/perms'
 import Logo from '../components/Logo'
 import TabletApp from './TabletApp'
+import { BouquetPicker } from './Bouquets'
+import { priceOf } from '../lib/bouquets'
 
 const KEY = 'li_pub_token'
 const ERRORS = {
@@ -21,6 +23,7 @@ function Auth({ onEnter }) {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
   const [info, setInfo] = useState(null)
+  const [wanted, setWanted] = useState([])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
 
   useEffect(() => { supabase.rpc('pub_info').then(({ data }) => setInfo(data)) }, [])
@@ -32,9 +35,15 @@ function Auth({ onEnter }) {
     const { data, error } = mode === 'login'
       ? await supabase.rpc('pub_login', { p_username: f.username, p_password: f.password })
       : await supabase.rpc('pub_register', { p_username: f.username, p_password: f.password, p_display: f.display, p_phone: f.phone })
+    if (error) { setBusy(false); return setMsg(ERRORS[error.message] || error.message) }
+    let user = data.user
+    // bouquets choisis a l'inscription : envoyes comme demande a la compta
+    if (mode === 'signup' && wanted.length) {
+      const r = await supabase.rpc('pub_set_wanted', { p_token: data.token, p_wanted: wanted })
+      if (r.data) user = r.data
+    }
     setBusy(false)
-    if (error) return setMsg(ERRORS[error.message] || error.message)
-    onEnter(data.token, data.user)
+    onEnter(data.token, user)
   }
 
   return (
@@ -43,7 +52,7 @@ function Auth({ onEnter }) {
         <Logo size="xl" />
         <p className="tagline">It's not news, it's your life!</p>
         <h1>Toute l'actu de la ville, sur ta tablette.</h1>
-        <p className="sub">Les magazines exclusifs de la rédaction Lifeinvader.{info?.price != null && ` Abonnement : ${money(info.price)} par semaine.`}</p>
+        <p className="sub">Les magazines et vidéos exclusifs de Lifeinvader. Abonnements dès {money(Math.min(priceOf(info?.prices, 'mag'), priceOf(info?.prices, 'tv')))} par mois, et {Number(info?.free_magazines ?? 3)} magazines offerts à l'inscription.</p>
       </section>
       <form className="login pub-form" onSubmit={submit}>
         <div className="seg">
@@ -54,6 +63,9 @@ function Auth({ onEnter }) {
           <>
             <label className="field">Nom affiché<input value={f.display} onChange={set('display')} placeholder="Ex : Tyrone Vasquez" required /></label>
             <label className="field">Téléphone (facultatif)<input value={f.phone} onChange={set('phone')} placeholder="Ex : 555-0187" /></label>
+            <div className="field">Tes bouquets (facultatif, tu pourras changer plus tard)
+              <BouquetPicker prices={info?.prices} value={wanted} onChange={setWanted} />
+            </div>
           </>
         )}
         <label className="field">Pseudo<input value={f.username} onChange={set('username')} autoComplete="username" required /></label>

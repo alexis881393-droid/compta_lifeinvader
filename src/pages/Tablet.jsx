@@ -11,15 +11,17 @@ import { Influencers, Ads } from './tablet/Promo'
 import Announcements from './tablet/Announcements'
 import Ltv from './tablet/Ltv'
 import { UNIVERSES, universeOf } from '../lib/universes'
+import { BOUQUETS, bouquetOf, priceOf } from '../lib/bouquets'
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 const fmtDateTime = (d) => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 function statusOf(u) {
   if (u.suspended) return { key: 'suspended', label: 'Suspendu', cls: 'bad' }
-  if (!u.sub_until) return { key: 'pending', label: 'En attente de paiement', cls: 'wait' }
-  if (new Date(u.sub_until) > new Date()) return { key: 'active', label: `Actif jusqu'au ${fmtDateTime(u.sub_until)}`, cls: 'ok' }
-  return { key: 'expired', label: `Expiré le ${fmtDate(u.sub_until)}`, cls: 'off' }
+  if (u.subs?.length) return { key: 'active', label: 'Actif', cls: 'ok' }
+  if (u.wanted?.length) return { key: 'pending', label: 'Demande à encaisser', cls: 'wait' }
+  if (u.sub_until) return { key: 'expired', label: `Expiré le ${fmtDate(u.sub_until)}`, cls: 'off' }
+  return { key: 'none', label: 'Sans bouquet', cls: 'off' }
 }
 
 function Mini({ icon: Ico, label, value, accent }) {
@@ -40,7 +42,8 @@ function Subscribers({ token, isBoss }) {
   const [err, setErr] = useState('')
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
-  const [weeks, setWeeks] = useState({})
+  const [months, setMonths] = useState({})
+  const [pick, setPick] = useState({})
   const [copied, setCopied] = useState(false)
   const link = `${window.location.origin}/public`
 
@@ -53,19 +56,28 @@ function Subscribers({ token, isBoss }) {
 
   const users = useMemo(() => (data?.users ?? []).map((u) => ({ ...u, st: statusOf(u) })), [data])
   const counts = useMemo(() => {
-    const c = { all: users.length, pending: 0, active: 0, expired: 0, suspended: 0 }
+    const c = { all: users.length, pending: 0, active: 0, expired: 0, suspended: 0, none: 0 }
     users.forEach((u) => { c[u.st.key] += 1 })
     return c
   }, [users])
   const shown = users.filter((u) =>
     (filter === 'all' || u.st.key === filter) &&
     (!q || `${u.username} ${u.display_name} ${u.phone}`.toLowerCase().includes(q.toLowerCase())))
-  const price = Number(data?.price ?? 0)
+  const prices = data?.prices
+  const bqOf = (u) => pick[u.id] ?? u.wanted?.[0] ?? 'mag'
+  const mOf = (u) => months[u.id] ?? 1
 
   async function activate(u) {
-    const w = weeks[u.id] ?? 1
-    if (!confirm(`Encaisser ${money(price * w)} pour ${w} semaine(s) d'abonnement de ${u.display_name || u.username} ?`)) return
-    const { error } = await supabase.rpc('sub_activate', { p_token: token, p_user: u.id, p_weeks: w })
+    const b = bouquetOf(bqOf(u))
+    const m = mOf(u)
+    if (!confirm(`Encaisser ${money(priceOf(prices, b.key) * m)} pour ${m} mois de ${b.label} pour ${u.display_name || u.username} ?`)) return
+    const { error } = await supabase.rpc('sub_activate_bouquet', { p_token: token, p_user: u.id, p_bouquet: b.key, p_months: m })
+    if (error) return alert(error.message.includes('sub_activate_bouquet') ? 'Installe d’abord supabase/bouquets.sql dans Supabase (SQL Editor).' : error.message)
+    load()
+  }
+  async function cancel(u, k) {
+    if (!confirm(`Retirer le bouquet ${bouquetOf(k)?.label} à ${u.display_name || u.username} ? (pas de remboursement)`)) return
+    const { error } = await supabase.rpc('sub_cancel_bouquet', { p_token: token, p_user: u.id, p_bouquet: k })
     if (error) return alert(error.message)
     load()
   }
@@ -91,7 +103,7 @@ function Subscribers({ token, isBoss }) {
     <>
       <div className="mini-grid">
         <Mini accent icon={UserCirclePlus} label="Abonnés actifs" value={counts.active} />
-        <Mini icon={Hourglass} label="En attente de paiement" value={counts.pending} />
+        <Mini icon={Hourglass} label="Demandes à encaisser" value={counts.pending} />
         <Mini icon={CurrencyDollar} label="Encaissé cette semaine" value={money(data.week_revenue)} />
         <Mini icon={CurrencyDollar} label="Encaissé au total" value={money(data.total_revenue)} />
       </div>
@@ -99,7 +111,7 @@ function Subscribers({ token, isBoss }) {
       <div className="share">
         <div>
           <strong>Lien de la tablette publique</strong>
-          <span>À donner aux joueurs. Prix actuel : {money(price)} par semaine (modifiable dans Réglages).</span>
+          <span>À donner aux joueurs. Bouquets : {BOUQUETS.map((b) => `${b.label} ${money(priceOf(prices, b.key))}`).join(' · ')} par mois (modifiables dans Réglages).</span>
         </div>
         <code>{link}</code>
         <button className="btn small ghost" onClick={copy}>{copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copié' : 'Copier'}</button>
@@ -111,7 +123,7 @@ function Subscribers({ token, isBoss }) {
           <input placeholder="Rechercher un pseudo, un nom, un numéro" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="chips">
-          {[['all', 'Tous'], ['pending', 'En attente'], ['active', 'Actifs'], ['expired', 'Expirés'], ['suspended', 'Suspendus']].map(([k, l]) => (
+          {[['all', 'Tous'], ['pending', 'Demandes'], ['active', 'Actifs'], ['none', 'Sans bouquet'], ['expired', 'Expirés'], ['suspended', 'Suspendus']].map(([k, l]) => (
             <button key={k} className={`chip-btn${filter === k ? ' on' : ''}`} onClick={() => setFilter(k)}>{l} <b>{counts[k]}</b></button>
           ))}
         </div>
@@ -132,13 +144,25 @@ function Subscribers({ token, isBoss }) {
                 <strong>{u.display_name || u.username}</strong>
                 <small>@{u.username}{u.phone ? ` · ${u.phone}` : ''} · inscrit le {fmtDate(u.created_at)}</small>
               </div>
-              <span className={`tag ${u.st.cls}`}>{u.st.label}</span>
+              <div className="sub-bq">
+                {(u.subs ?? []).map((x) => (
+                  <span key={x.bouquet} className="bq-chip on" style={{ '--c': bouquetOf(x.bouquet)?.color }} title={`Actif jusqu'au ${fmtDateTime(x.until)}`}>
+                    {bouquetOf(x.bouquet)?.label} · {fmtDate(x.until)}
+                    <button onClick={() => cancel(u, x.bouquet)} aria-label="Retirer">×</button>
+                  </span>
+                ))}
+                {(u.wanted ?? []).map((k) => <span key={k} className="bq-chip ask" style={{ '--c': bouquetOf(k)?.color }}>Demande : {bouquetOf(k)?.label}</span>)}
+                {!(u.subs ?? []).length && !(u.wanted ?? []).length && <span className="tag off">Sans bouquet</span>}
+              </div>
               <span className="sub-paid">{money(u.paid)}<small>payé au total</small></span>
               <div className="sub-actions">
-                <select value={weeks[u.id] ?? 1} onChange={(e) => setWeeks({ ...weeks, [u.id]: Number(e.target.value) })} aria-label="Nombre de semaines">
-                  {[1, 2, 3, 4, 8].map((w) => <option key={w} value={w}>{w} sem.</option>)}
+                <select value={bqOf(u)} onChange={(e) => setPick({ ...pick, [u.id]: e.target.value })} aria-label="Bouquet">
+                  {BOUQUETS.map((b) => <option key={b.key} value={b.key}>{b.label}{u.wanted?.includes(b.key) ? ' (demandé)' : ''}</option>)}
                 </select>
-                <button className="btn small" onClick={() => activate(u)}>Encaisser {money(price * (weeks[u.id] ?? 1))}</button>
+                <select value={mOf(u)} onChange={(e) => setMonths({ ...months, [u.id]: Number(e.target.value) })} aria-label="Nombre de mois">
+                  {[1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{m} mois</option>)}
+                </select>
+                <button className="btn small" onClick={() => activate(u)}>Encaisser {money(priceOf(prices, bqOf(u)) * mOf(u))}</button>
                 <button className="btn small ghost" onClick={() => suspend(u)}>{u.suspended ? 'Réactiver' : 'Suspendre'}</button>
                 {isBoss && <button className="icon-btn" title="Supprimer" onClick={() => del(u)}><Trash size={16} /></button>}
               </div>
