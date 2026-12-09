@@ -66,6 +66,13 @@ function Subscribers({ token, isBoss }) {
   const prices = data?.prices
   const bqOf = (u) => pick[u.id] ?? u.wanted?.[0] ?? 'mag'
   const pOf = (u) => period[u.id] ?? 'week'
+  const partnerOf = (u) => (data?.partners ?? []).find((p) => p.id === u.partner_id)
+  const priceFor = (u, b, per) => Math.round(periodPrice(prices, b, per) * (1 - Number(partnerOf(u)?.discount || 0) / 100))
+  async function setPartner(u, v) {
+    const { error } = await supabase.rpc('sub_set_partner', { p_token: token, p_user: u.id, p_partner: v ? Number(v) : null })
+    if (error) return alert(error.message.includes('sub_set_partner') ? 'Installe d’abord supabase/compta.sql dans Supabase (SQL Editor).' : error.message)
+    load()
+  }
 
   async function activate(u, gift) {
     const b = bouquetOf(bqOf(u))
@@ -73,7 +80,7 @@ function Subscribers({ token, isBoss }) {
     const who = u.display_name || u.username
     if (!confirm(gift
       ? `Offrir ${per.label} de ${b.label} à ${who} ? (gratuit, rien n'est compté dans la compta)`
-      : `Encaisser ${money(periodPrice(prices, b.key, per.key))} pour ${per.label} de ${b.label} pour ${who} ?`)) return
+      : `Encaisser ${money(priceFor(u, b.key, per.key))} pour ${per.label} de ${b.label} pour ${who} ?`)) return
     const { error } = await supabase.rpc('sub_activate_bouquet', { p_token: token, p_user: u.id, p_bouquet: b.key, p_period: per.key, p_gift: !!gift })
     if (error) return alert(error.message.includes('sub_activate_bouquet')
       ? 'Installe d’abord supabase/durees.sql dans Supabase (SQL Editor).' : error.message)
@@ -163,10 +170,16 @@ function Subscribers({ token, isBoss }) {
                 <select value={bqOf(u)} onChange={(e) => setPick({ ...pick, [u.id]: e.target.value })} aria-label="Bouquet">
                   {BOUQUETS.map((b) => <option key={b.key} value={b.key}>{b.label}{u.wanted?.includes(b.key) ? ' (demandé)' : ''}</option>)}
                 </select>
+                {(data?.partners ?? []).length > 0 && (
+                  <select value={u.partner_id ?? ''} onChange={(e) => setPartner(u, e.target.value)} aria-label="Partenaire" title="Partenaire : sa réduction s'applique">
+                    <option value="">Sans partenaire</option>
+                    {data.partners.map((p) => <option key={p.id} value={p.id}>{p.name} (−{p.discount} %)</option>)}
+                  </select>
+                )}
                 <select value={pOf(u)} onChange={(e) => setPeriod({ ...period, [u.id]: e.target.value })} aria-label="Durée">
                   {PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}{p.off ? ` (−${Math.round(p.off * 100)} %)` : ''}</option>)}
                 </select>
-                <button className="btn small" onClick={() => activate(u)}>Encaisser {money(periodPrice(prices, bqOf(u), pOf(u)))}</button>
+                <button className="btn small" onClick={() => activate(u)}>Encaisser {money(priceFor(u, bqOf(u), pOf(u)))}</button>
                 <button className="btn small ghost" onClick={() => activate(u, true)} title="Activer gratuitement, sans rien compter dans la compta"><Gift size={15} weight="fill" /> Offrir</button>
                 <button className="btn small ghost" onClick={() => suspend(u)}>{u.suspended ? 'Réactiver' : 'Suspendre'}</button>
                 {isBoss && <button className="icon-btn" title="Supprimer" onClick={() => del(u)}><Trash size={16} /></button>}

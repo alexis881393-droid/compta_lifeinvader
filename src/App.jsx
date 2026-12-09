@@ -12,6 +12,13 @@ import Team from './pages/Team'
 import Soon from './pages/Soon'
 import Projects from './pages/Projects'
 import ProjectView from './pages/ProjectView'
+import Billing from './pages/Billing'
+import Orders from './pages/Orders'
+import Charges from './pages/Charges'
+import Salaries from './pages/Salaries'
+import Accounting from './pages/Accounting'
+import Partners from './pages/Partners'
+import PartnerPortal from './public/PartnerPortal'
 
 function Gate() {
   const { session, profile, loading, isBoss, signOut } = useAuth()
@@ -35,10 +42,13 @@ function Gate() {
         <Route path="projets/:id" element={<Guard k="projets"><ProjectView /></Guard>} />
         <Route path="tablette" element={<Guard k="tablette"><Tablet /></Guard>} />
         <Route path="chat" element={<Guard k="chat"><Soon title="Chat équipe" text="Messagerie privée temps réel entre employés." /></Guard>} />
-        <Route path="facturation" element={<Guard k="facturation"><Soon title="Facturation" text="Saisie des factures du patron." /></Guard>} />
-        <Route path="salaires" element={<Guard k="salaires"><Soon title="Salaires" text="Calcul automatique selon tes règles." /></Guard>} />
+        <Route path="partenaires" element={<Guard k="partenaires"><Partners /></Guard>} />
+        <Route path="facturation" element={<Guard k="facturation"><Billing /></Guard>} />
+        <Route path="suivi" element={<Guard k="suivi"><Orders /></Guard>} />
+        <Route path="charges" element={<Guard k="charges"><Charges /></Guard>} />
+        <Route path="salaires" element={<Guard k="salaires"><Salaries /></Guard>} />
         <Route path="classement" element={<Guard k="classement"><Soon title="Classement" text="Chiffres et classement par employé." /></Guard>} />
-        <Route path="comptabilite" element={<Guard k="comptabilite"><Soon title="Comptabilité" text="Bilan global de la semaine." /></Guard>} />
+        <Route path="comptabilite" element={<Guard k="comptabilite"><Accounting /></Guard>} />
         {isBoss && <Route path="equipe" element={<Team />} />}
         {isBoss && <Route path="reglages" element={<Settings />} />}
         <Route path="*" element={<Navigate to="/" />} />
@@ -61,6 +71,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/public/*" element={<PublicApp />} />
+        <Route path="/partenaire" element={<PartnerPortal />} />
         <Route path="*" element={<AuthProvider><Gate /></AuthProvider>} />
       </Routes>
     </BrowserRouter>

@@ -5,7 +5,10 @@ export const PAGES = [
   { key: 'chat', to: '/chat', label: 'Chat' },
   { key: 'classement', to: '/classement', label: 'Classement' },
   { key: 'tablette', to: '/tablette', label: 'Tablette publique' },
+  { key: 'partenaires', to: '/partenaires', label: 'Partenaires' },
   { key: 'facturation', to: '/facturation', label: 'Facturation' },
+  { key: 'suivi', to: '/suivi', label: 'Suivi commandes' },
+  { key: 'charges', to: '/charges', label: 'Charges' },
   { key: 'salaires', to: '/salaires', label: 'Salaires' },
   { key: 'comptabilite', to: '/comptabilite', label: 'Comptabilité' },
 ]

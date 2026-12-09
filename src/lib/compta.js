@@ -1,0 +1,48 @@
+// Compta : grille de salaire, calculs de facture et messages d'erreur
+export const PAY_GRID = [
+  { label: 'Moins de 5 000 SC', max: 4999, base: 10000, pct: 5 },
+  { label: '5 000 à 8 000 SC', max: 8000, base: 15000, pct: 7.5 },
+  { label: '8 001 à 12 000 SC', max: 12000, base: 20000, pct: 10 },
+  { label: '12 001 à 18 000 SC', max: 18000, base: 25000, pct: 15 },
+  { label: '18 001 à 20 000 SC', max: 20000, base: 30000, pct: 20 },
+  { label: '20 001 à 25 000 SC', max: 25000, base: 35000, pct: 30 },
+  { label: 'Plus de 25 000 SC', max: Infinity, base: 40000, pct: 35 },
+]
+export const gridOf = (score) => PAY_GRID.find((g) => Number(score || 0) <= g.max)
+
+// Meme calcul que invoice_create (SQL)
+export function quote(service, partner, followers) {
+  if (!service) return null
+  const qty = service.per_followers ? Math.floor(Number(followers || 0) / service.per_followers) : 1
+  const discount = Number(partner?.discount || 0)
+  const base = Number(service.price) * qty
+  const total = Math.round(base * (1 - discount / 100))
+  const paid = Math.round((total * service.deposit_pct) / 100)
+  return { qty, base, discount, total, paid, remaining: total - paid }
+}
+
+const ERRORS = {
+  interdit: "Tu n'as pas accès à cette action.",
+  service_introuvable: 'Service introuvable ou désactivé.',
+  employe_requis: 'Choisis un employé ou « Tout le monde ».',
+  partenaire_introuvable: 'Partenaire introuvable ou désactivé.',
+  abonnes_requis: 'Indique le nombre d’abonnés du compte (au moins une tranche).',
+  code_et_nom_requis: 'Le code et le nom sont obligatoires.',
+  code_pris: 'Ce code de service existe déjà.',
+  nom_requis: 'Le nom est obligatoire.',
+  libelle_requis: 'Le libellé est obligatoire.',
+  montant_invalide: 'Le montant doit être supérieur à 0.',
+  semaine_cloturee: 'Cette facture appartient à une semaine clôturée.',
+  deja_validee: 'Cette commande est déjà validée.',
+  code_inconnu: 'Code partenaire inconnu.',
+}
+export function errText(e) {
+  if (!e) return ''
+  const m = e.message || String(e)
+  if (/Could not find the function|schema cache/.test(m)) return 'Installe d’abord supabase/compta.sql dans Supabase (SQL Editor).'
+  return ERRORS[m] || m
+}
+
+export const fmtDay = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+export const fmtDayTime = (d) => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+export const weekLabel = (w) => `Semaine du ${w.started_at ? fmtDay(w.started_at) : '…'} au ${fmtDay(w.closed_at)}`
