@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { MagnifyingGlass, Copy, Check, Newspaper, BookOpenText, UserCirclePlus, CurrencyDollar, Hourglass, ArrowUp, ArrowDown, Trash, UploadSimple, Star, Megaphone, Crop, FilmSlate, Gift } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
@@ -11,6 +12,8 @@ import { Influencers, Ads } from './tablet/Promo'
 import Announcements from './tablet/Announcements'
 import Ltv from './tablet/Ltv'
 import { UNIVERSES, universeOf } from '../lib/universes'
+import PublishBar, { liveState, StateTag } from '../components/PublishBar'
+import { MagazineReader } from '../public/TabletApp'
 import { BOUQUETS, bouquetOf, priceOf, PERIODS, periodOf, periodPrice } from '../lib/bouquets'
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -262,20 +265,33 @@ function Editor({ pub, token, onClose, onDone }) {
   })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [preview, setPreview] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target ? e.target.value : e })
   const isMag = pub.kind === 'magazine'
+  const state = pub.id ? liveState(pub.status === 'published', pub.published_at) : 'draft'
 
-  async function save(status) {
+  const write = (status, id) => supabase.rpc('publication_save', {
+    p_token: token, p_id: id ?? null, p_kind: pub.kind, p_title: f.title, p_summary: f.summary,
+    p_cover: f.cover || null, p_body: f.body, p_pages: f.pages, p_status: status,
+  })
+
+  // at : null = publier maintenant (ou garder la date si deja en ligne), sinon date de mise en ligne
+  async function save(status, at = null) {
     setBusy(true)
     setErr('')
-    const { data: id, error } = await supabase.rpc('publication_save', {
-      p_token: token, p_id: pub.id ?? null, p_kind: pub.kind, p_title: f.title, p_summary: f.summary,
-      p_cover: f.cover || null, p_body: f.body, p_pages: f.pages, p_status: status,
-    })
-    if (error) { setBusy(false); return setErr(error.message === 'titre_requis' ? 'Ajoute un titre.' : error.message) }
+    const fail = (m) => { setBusy(false); setErr(m) }
+    const { data: id, error } = await write(status, pub.id)
+    if (error) return fail(error.message === 'titre_requis' ? 'Ajoute un titre.' : error.message)
     if ((f.universe || '') !== (pub.universe || '')) {
       const r = await supabase.rpc('publication_set_universe', { p_token: token, p_id: id, p_universe: f.universe || null })
-      if (r.error) { setBusy(false); return setErr(r.error.message.includes('publication_set_universe') ? 'Installe supabase/univers.sql dans Supabase pour ranger les magazines par univers.' : r.error.message) }
+      if (r.error) return fail(r.error.message.includes('publication_set_universe') ? 'Installe supabase/univers.sql dans Supabase pour ranger les magazines par univers.' : r.error.message)
+    }
+    if (status === 'published' && (at || state !== 'live')) {
+      const r = await supabase.rpc('publication_schedule', { p_token: token, p_id: id, p_at: at })
+      if (r.error && at) {
+        await write('draft', id) // pas de mise en ligne surprise si la programmation echoue
+        return fail(r.error.message.includes('publication_schedule') ? 'Installe d’abord supabase/programmation.sql dans Supabase (SQL Editor) pour programmer.' : r.error.message)
+      }
     }
     setBusy(false)
     onDone()
@@ -287,7 +303,7 @@ function Editor({ pub, token, onClose, onDone }) {
   }
 
   return (
-    <Modal title={`${pub.id ? 'Modifier' : 'Nouveau'} ${isMag ? 'magazine' : 'article'}`} onClose={onClose} wide>
+    <Modal title={`${pub.id ? 'Modifier' : 'Nouveau'} ${isMag ? 'magazine' : 'article'}`} onClose={preview ? () => {} : onClose} wide>
       <div className="form">
         <label>Titre<input value={f.title} onChange={set('title')} placeholder={isMag ? 'Ex : Lifeinvader Mag, édition de décembre' : 'Ex : Le maire répond à nos questions'} autoFocus /></label>
         {isMag && (
@@ -313,13 +329,14 @@ function Editor({ pub, token, onClose, onDone }) {
           <label>Texte de l'article (laisse une ligne vide entre deux paragraphes)<textarea rows={14} value={f.body} onChange={set('body')} /></label>
         )}
         {err && <p className="msg">{err}</p>}
-        <div className="editor-actions">
-          {pub.id && <button className="btn danger" onClick={del} disabled={busy}>Supprimer</button>}
-          <span className="grow" />
-          <button className="btn ghost" onClick={() => save('draft')} disabled={busy}>{pub.status === 'published' ? 'Dépublier' : 'Enregistrer en brouillon'}</button>
-          <button className="btn" onClick={() => save('published')} disabled={busy}>{pub.status === 'published' ? 'Mettre à jour' : 'Publier sur la tablette'}</button>
-        </div>
+        <PublishBar state={state} at={pub.published_at} busy={busy}
+          onDraft={() => save('draft')} onPublish={(at) => save('published', at)}
+          onPreview={isMag ? () => setPreview(true) : null} onDelete={pub.id ? del : null} />
       </div>
+      {preview && createPortal(
+        <div className="reader-preview">
+          <MagazineReader preview pub={{ title: f.title || 'Sans titre', cover_url: f.cover || null, pages: f.pages }} onClose={() => setPreview(false)} />
+        </div>, document.body)}
     </Modal>
   )
 }
@@ -339,7 +356,7 @@ function Publications({ token }) {
   useEffect(() => { load() }, [load])
 
   if (err) return <p className="msg">{`Erreur : ${err}. As-tu lancé supabase/tablette.sql ?`}</p>
-  const shown = (list ?? []).filter((p) => p.kind === 'magazine' && (filter === 'all' || p.status === filter) &&
+  const shown = (list ?? []).filter((p) => p.kind === 'magazine' && (filter === 'all' || liveState(p.status === 'published', p.published_at) === filter) &&
     (uniFilter === 'all' || (uniFilter === 'none' ? !p.universe : p.universe === uniFilter)))
   const count = (k) => (list ?? []).filter((p) => p.kind === 'magazine' && (k === 'none' ? !p.universe : p.universe === k)).length
 
@@ -357,7 +374,7 @@ function Publications({ token }) {
 
       <div className="filters">
         <div className="chips">
-          {[['all', 'Tous'], ['published', 'Publiés'], ['draft', 'Brouillons']].map(([k, l]) => (
+          {[['all', 'Tous'], ['live', 'Publiés'], ['scheduled', 'Programmés'], ['draft', 'Brouillons']].map(([k, l]) => (
             <button key={k} className={`chip-btn${filter === k ? ' on' : ''}`} onClick={() => setFilter(k)}>{l}</button>
           ))}
         </div>
@@ -370,7 +387,7 @@ function Publications({ token }) {
         <div className="empty">
           <span className="tile big"><BookOpenText size={26} weight="duotone" /></span>
           <strong>Rien à afficher</strong>
-          <p>Monte un magazine page par page. Il n'apparaît sur la tablette qu'une fois publié.</p>
+          <p>Monte un magazine page par page. Il n'apparaît sur la tablette qu'une fois publié ou à sa date programmée.</p>
         </div>
       )}
 
@@ -383,12 +400,12 @@ function Publications({ token }) {
             </div>
             <div className="pub-body">
               <div className="row" style={{ gap: 6 }}>
-                <span className={`tag ${p.status === 'published' ? 'ok' : 'wait'}`}>{p.status === 'published' ? 'Publié' : 'Brouillon'}</span>
+                <StateTag state={liveState(p.status === 'published', p.published_at)} at={p.published_at} />
                 {universeOf(p.universe) && <span className="cat-chip small" style={{ '--c': universeOf(p.universe).color }}>{universeOf(p.universe).label}</span>}
               </div>
               <strong>{p.title}</strong>
               {p.summary && <p>{p.summary}</p>}
-              <small>{p.author ?? 'Rédaction'} · {p.status === 'published' && p.published_at ? `publié le ${fmtDate(p.published_at)}` : `modifié le ${fmtDate(p.updated_at)}`}{p.kind === 'magazine' ? ` · ${p.pages.length} page(s)` : ''}</small>
+              <small>{p.author ?? 'Rédaction'} · {liveState(p.status === 'published', p.published_at) === 'live' ? `publié le ${fmtDate(p.published_at)}` : `modifié le ${fmtDate(p.updated_at)}`}{p.kind === 'magazine' ? ` · ${p.pages.length} page(s)` : ''}</small>
             </div>
           </article>
         ))}

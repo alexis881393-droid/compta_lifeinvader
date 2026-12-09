@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Plus, Trash, ArrowUp, ArrowDown, Star, EyeSlash, PencilSimple, FilmSlate, YoutubeLogo } from '@phosphor-icons/react'
+import { Plus, Trash, ArrowUp, ArrowDown, Star, PencilSimple, FilmSlate, YoutubeLogo } from '@phosphor-icons/react'
 import { supabase } from '../../lib/supabase'
 import Modal from '../../components/Modal'
 import ImageDrop from '../../components/ImageDrop'
+import PublishBar, { liveState, StateTag } from '../../components/PublishBar'
 import { LTV_CATS, ltvCat, youtubeId, ytThumb } from '../../lib/ltv'
 
 function EpisodesEditor({ list, onChange }) {
@@ -41,26 +42,38 @@ function EpisodesEditor({ list, onChange }) {
 function SeriesForm({ item, token, onClose, onDone }) {
   const [f, setF] = useState({
     title: item.title ?? '', description: item.description ?? '', category: item.category ?? 'plus', cover: item.cover_url ?? '',
-    featured: item.featured ?? false, active: item.active ?? true,
+    featured: item.featured ?? false,
     episodes: item.episodes?.length ? item.episodes.map((e) => ({ title: e.title ?? '', url: e.youtube ? `https://youtu.be/${e.youtube}` : '' })) : [{ title: '', url: '' }],
   })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
 
-  async function save(e) {
-    e.preventDefault()
+  const state = item.id ? liveState(item.active, item.publish_at) : 'draft'
+
+  // visible = false : brouillon ; at : date de mise en ligne (null = maintenant)
+  async function save(visible, at = null) {
+    setErr('')
     const eps = f.episodes.filter((x) => x.url.trim() || x.title.trim())
     const bad = eps.findIndex((x) => !youtubeId(x.url))
     if (bad >= 0) return setErr(`Épisode ${bad + 1} : lien YouTube invalide.`)
     if (!eps.length) return setErr('Ajoute au moins un épisode.')
     setBusy(true)
-    const { error } = await supabase.rpc('ltv_save', {
+    const args = {
       p_token: token, p_id: item.id ?? null, p_title: f.title, p_description: f.description, p_category: f.category,
       p_cover: f.cover || null, p_episodes: eps.map((x, i) => ({ title: x.title.trim() || `Épisode ${i + 1}`, youtube: youtubeId(x.url) })),
-      p_featured: f.featured, p_active: f.active,
-    })
+      p_featured: f.featured, p_active: visible,
+    }
+    const { data: id, error } = await supabase.rpc('ltv_save', args)
+    if (error) { setBusy(false); return setErr(error.message === 'titre_requis' ? 'Ajoute un titre.' : error.message.includes('ltv_save') ? 'Installe d’abord supabase/ltv.sql dans Supabase (SQL Editor).' : error.message) }
+    if (visible && (at || state !== 'live')) {
+      const r = await supabase.rpc('ltv_schedule', { p_token: token, p_id: id, p_at: at })
+      if (r.error && at) {
+        await supabase.rpc('ltv_save', { ...args, p_id: id, p_active: false }) // pas de mise en ligne surprise
+        setBusy(false)
+        return setErr(r.error.message.includes('ltv_schedule') ? 'Installe d’abord supabase/programmation.sql dans Supabase (SQL Editor) pour programmer.' : r.error.message)
+      }
+    }
     setBusy(false)
-    if (error) return setErr(error.message === 'titre_requis' ? 'Ajoute un titre.' : error.message.includes('ltv_save') ? 'Installe d’abord supabase/ltv.sql dans Supabase (SQL Editor).' : error.message)
     onDone()
   }
   async function del() {
@@ -72,7 +85,7 @@ function SeriesForm({ item, token, onClose, onDone }) {
 
   return (
     <Modal title={item.id ? 'Modifier la série' : 'Nouvelle série LTV+'} onClose={onClose} wide>
-      <form className="form" onSubmit={save}>
+      <form className="form" onSubmit={(e) => e.preventDefault()}>
         <label>Catégorie</label>
         <div className="ltv-pick" role="radiogroup">
           {LTV_CATS.map((c) => (
@@ -88,13 +101,9 @@ function SeriesForm({ item, token, onClose, onDone }) {
         <label>Image de la série (facultatif, sinon la miniature YouTube du 1er épisode)</label>
         <ImageDrop value={f.cover} onChange={(v) => setF((s) => ({ ...s, cover: v }))} crop={{ aspect: 16 / 9, title: 'Image de la série (16:9)' }} />
         <label className="check"><input type="checkbox" checked={f.featured} onChange={(e) => setF({ ...f, featured: e.target.checked })} /> <span>Mettre en vedette (grande vidéo en haut de LTV+, une seule à la fois)</span></label>
-        <label className="check"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> <span>Visible sur la tablette</span></label>
         {err && <p className="msg">{err}</p>}
-        <div className="editor-actions">
-          {item.id && <button type="button" className="btn danger" onClick={del}>Supprimer</button>}
-          <span className="grow" />
-          <button className="btn" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
-        </div>
+        <PublishBar state={state} at={item.publish_at} busy={busy}
+          onDraft={() => save(false)} onPublish={(at) => save(true, at)} onDelete={item.id ? del : null} />
       </form>
     </Modal>
   )
@@ -129,10 +138,10 @@ export default function Ltv({ token }) {
               {rows.map((s) => {
                 const img = s.cover_url || ytThumb(s.episodes?.[0]?.youtube)
                 return (
-                  <article key={s.id} className={`ltv-admin-card${s.active ? '' : ' muted'}`} onClick={() => setEdit(s)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setEdit(s)}>
+                  <article key={s.id} className={`ltv-admin-card${liveState(s.active, s.publish_at) === 'live' ? '' : ' muted'}`} onClick={() => setEdit(s)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setEdit(s)}>
                     <div className="ltv-admin-img" style={img ? { backgroundImage: `url(${img})` } : undefined}>
                       {s.featured && <span className="tag ok"><Star size={12} weight="fill" /> En vedette</span>}
-                      {!s.active && <span className="tag off"><EyeSlash size={12} /> Masquée</span>}
+                      {liveState(s.active, s.publish_at) !== 'live' && <StateTag state={liveState(s.active, s.publish_at)} at={s.publish_at} />}
                     </div>
                     <div className="ltv-admin-txt"><strong>{s.title}</strong><small>{s.episodes?.length ?? 0} épisode(s)</small></div>
                     <PencilSimple size={16} className="spx-edit" />

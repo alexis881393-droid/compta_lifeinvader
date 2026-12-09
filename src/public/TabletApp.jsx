@@ -168,7 +168,7 @@ function Face({ src, alt, side }) {
 }
 
 // Liseuse facon vrai magazine : couverture fermee, puis feuilles qui tournent en 3D, avec zoom
-function MagazineReader({ pub, onClose, onFav, onReact }) {
+export function MagazineReader({ pub, onClose, onFav, onReact, preview }) {
   const pages = useMemo(() => {
     const inner = pub.pages ?? []
     return pub.cover_url ? [pub.cover_url, ...inner] : inner
@@ -305,8 +305,12 @@ function MagazineReader({ pub, onClose, onFav, onReact }) {
             <button className="zoom-val" onClick={() => setZ({ s: 1, x: 0, y: 0 })} title="Taille normale">{Math.round(z.s * 100)} %</button>
             <button onClick={() => zoomTo(z.s * 1.5)} disabled={z.s >= ZMAX} aria-label="Zoomer"><MagnifyingGlassPlus size={20} /></button>
           </div>
-          <Reactions p={pub} onReact={onReact} down />
-          <FavBtn p={pub} onFav={onFav} />
+          {preview ? <span className="tag wait">Aperçu, non publié</span> : (
+            <>
+              <Reactions p={pub} onReact={onReact} down />
+              <FavBtn p={pub} onFav={onFav} />
+            </>
+          )}
         </div>
       </div>
       {!pages.length ? <Empty icon={BookOpenText} title="Pas encore de pages" text="Ce numéro est en cours de montage." /> : (

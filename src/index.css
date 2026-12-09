@@ -1808,3 +1808,11 @@ button.order-step:hover .dot { border-color: var(--red-hi); }
 .spx-dots i { position: absolute; inset: 0; background: var(--gloss); transform-origin: left; animation: spx-prog linear forwards; }
 @keyframes spx-prog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .spx-slide { transition: opacity 0.2s; transform: none; } }
+
+/* Preparation / programmation des contenus de la tablette */
+.publish-bar { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
+.sched-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #ffffff08; border: 1px solid #ffffff12; }
+.sched-row svg { color: var(--red-hi); }
+.sched-row input { width: auto; }
+.tag.sched { background: #142338; color: #8cc4ff; }
+.reader-preview .reader-sheet { z-index: 150; }
