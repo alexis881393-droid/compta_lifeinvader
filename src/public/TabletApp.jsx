@@ -14,6 +14,7 @@ import { Upsell, MyBouquets } from './Bouquets'
 import { TvPromo, MagPromo } from './Locked'
 import { bouquetOf, periodOf } from '../lib/bouquets'
 import { ltvCat, ytThumb } from '../lib/ltv'
+import Contacts from './Contacts'
 
 const READ_KEY = 'li_pub_read'
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
@@ -693,6 +694,7 @@ const TABS = [
   { key: 'home', label: 'Magazines', icon: BookOpenText, brand: '/brand/li-magazine.png', title: () => 'Life Magazine' },
   { key: 'ltv', label: 'LTV+', icon: BookOpenText, brand: '/brand/li-ltv.png', title: () => 'LTV+' },
   { key: 'saved', label: 'Favoris', icon: BookmarkSimple, png: 'favoris', title: () => 'Mes favoris' },
+  { key: 'contacts', label: 'Life Contacts', icon: UserCircle, brand: '/brand/li-contacts.png', title: () => 'Life Contacts' },
   { key: 'profile', label: 'Profil', icon: UserCircle, png: 'profil', title: () => 'Mon profil' },
 ]
 
@@ -712,6 +714,9 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
   const [infl, setInfl] = useState(null)
   const [msg, setMsg] = useState(null)
   const [spin, setSpin] = useState(false)
+  const [unread, setUnread] = useState(0)
+  const tabRef = useRef(tab)
+  tabRef.current = tab
   const [readIds, setReadIds] = useState(() => new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]')))
 
   const toast = useCallback((text, bad) => {
@@ -729,6 +734,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
     ])
     supabase.rpc('pub_announcements', { p_token: token }).then(({ data, error }) => { if (!error || !silent) keep(setAnn, data ?? []) })
     supabase.rpc('pub_ltv', { p_token: token }).then(({ data, error }) => { if (!error || !silent) keep(setLtv, (data ?? []).filter((v) => v.episodes?.length)) })
+    if (tabRef.current !== 'contacts') supabase.rpc('pub_contacts', { p_token: token }).then(({ data, error }) => { if (!error) setUnread(data?.unread || 0) })
     supabase.rpc('pub_me', { p_token: token }).then(({ data }) => { if (data && JSON.stringify(data) !== JSON.stringify(userRef.current)) onUser(data) })
     setSpin(false)
     if (f.error) {
@@ -835,6 +841,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
                 ? <img src={brand} alt={label} draggable={false} />
                 : <><NavIcon name={png} Fallback={Ico} on={tab === key} /><span>{label}</span></>}
               {key === 'saved' && feed?.some((p) => p.fav) && <i className="rail-count">{feed.filter((p) => p.fav).length}</i>}
+              {key === 'contacts' && unread > 0 && tab !== 'contacts' && <i className="rail-count">{unread}</i>}
             </button>
           ))}
         </div>
@@ -847,7 +854,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
             <span className="li-flat small"><b>Life</b>invader</span>
             <h1>{current.title(user)}</h1>
           </div>
-          {tab !== 'profile' && tab !== 'home' && tab !== 'ltv' && (
+          {tab !== 'profile' && tab !== 'home' && tab !== 'ltv' && tab !== 'contacts' && (
             <div className="app-search">
               <MagnifyingGlass size={18} />
               <input placeholder={tab === 'news' ? 'Rechercher une nouveauté' : 'Rechercher un magazine'} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -868,6 +875,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
           {tab === 'home' && <Home side={side} onPickInfl={setInfl}><Magazines feed={feed} q={q} setQ={setQ} uni={uni} setUni={setUni} locked={noMag} prices={user.prices} onSubscribe={goSubscribe} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></Home>}
           {tab === 'ltv' && (noTv ? <TvPromo list={ltv} prices={user.prices} onSubscribe={goSubscribe} /> : <LtvPlus list={ltv} onLocked={() => setUpsell('tv')} />)}
           {tab === 'saved' && <div className="saved-wrap"><Feed saved feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></div>}
+          {tab === 'contacts' && <Contacts token={token} user={user} onUnread={setUnread} />}
           {tab === 'profile' && <Profile token={token} user={user} onUser={onUser} toast={toast} />}
         </main>
       </div>

@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import Logo from './Logo'
 import { PAGES, can } from '../lib/perms'
@@ -8,7 +10,20 @@ import { PAGES, can } from '../lib/perms'
 const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
 export default function Layout() {
-  const { profile, isBoss, signOut } = useAuth()
+  const { token, profile, isBoss, signOut } = useAuth()
+  // messages Life Contacts non lus (pastille sur l'onglet Chat)
+  const [unread, setUnread] = useState(0)
+  const canChat = can(profile, 'chat')
+  useEffect(() => {
+    if (!token || !canChat) return
+    const tick = () => {
+      if (document.visibilityState !== 'visible') return
+      supabase.rpc('chat_unread', { p_token: token }).then(({ data, error }) => { if (!error) setUnread(data || 0) })
+    }
+    tick()
+    const id = setInterval(tick, 10000)
+    return () => clearInterval(id)
+  }, [token, canChat])
   return (
     <div className="paper">
       <header className="masthead">
@@ -33,7 +48,7 @@ export default function Layout() {
       <nav className="sections" aria-label="Sections">
         <div className="sections-in">
           {PAGES.filter((n) => can(profile, n.key)).map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>
+            <NavLink key={n.to} to={n.to} end={n.end}>{n.label}{n.key === 'chat' && unread > 0 && <i className="nav-badge">{unread}</i>}</NavLink>
           ))}
           {isBoss && <NavLink to="/equipe" className="boss-link">Équipe</NavLink>}
           {isBoss && <NavLink to="/reglages" className="boss-link second">Réglages</NavLink>}

@@ -10,6 +10,7 @@ import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Team from './pages/Team'
 import Soon from './pages/Soon'
+import Chat from './pages/Chat'
 import Projects from './pages/Projects'
 import ProjectView from './pages/ProjectView'
 import Billing from './pages/Billing'
@@ -41,7 +42,7 @@ function Gate() {
         <Route path="projets" element={<Guard k="projets"><Projects /></Guard>} />
         <Route path="projets/:id" element={<Guard k="projets"><ProjectView /></Guard>} />
         <Route path="tablette" element={<Guard k="tablette"><Tablet /></Guard>} />
-        <Route path="chat" element={<Guard k="chat"><Soon title="Chat équipe" text="Messagerie privée temps réel entre employés." /></Guard>} />
+        <Route path="chat" element={<Guard k="chat"><Chat /></Guard>} />
         <Route path="partenaires" element={<Guard k="partenaires"><Partners /></Guard>} />
         <Route path="facturation" element={<Guard k="facturation"><Billing /></Guard>} />
         <Route path="suivi" element={<Guard k="suivi"><Orders /></Guard>} />
