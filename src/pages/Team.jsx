@@ -76,6 +76,11 @@ Ses projets, publications et encaissements restent enregistrés. Cette action es
                 </td>
                 <td><span className={p.active ? 'tag ok' : 'tag wait'}>{p.active ? 'Actif' : 'En attente'}</span></td>
                 <td className="actions">
+                  {p.id === profile.id && (
+                    <button className="btn small ghost" onClick={() => patch(p, { role: p.is_admin ? 'boss' : 'admin' })}>
+                      {p.is_admin ? 'Repasser patron salarié' : 'Passer admin (hors salaires)'}
+                    </button>
+                  )}
                   {p.id !== profile.id && (
                     <>
                       <button className="btn small" onClick={() => patch(p, { active: !p.active })}>

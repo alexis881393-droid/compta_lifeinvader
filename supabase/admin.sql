@@ -32,7 +32,8 @@ declare v_actor public.members; v_target public.members;
 begin
   select m.* into v_actor from member_sessions s join members m on m.id = s.member_id where s.token = p_token;
   if not found or v_actor.role <> 'boss' or not v_actor.active then raise exception 'interdit'; end if;
-  if v_actor.id = p_member then raise exception 'interdit'; end if;
+  -- Sur son propre compte : seulement basculer patron <-> admin (jamais se desactiver ni se retrograder)
+  if v_actor.id = p_member and (p_role not in ('boss', 'admin') or not p_active) then raise exception 'interdit'; end if;
   if p_role not in ('employee', 'boss', 'admin') then raise exception 'role_invalide'; end if;
   select * into v_target from members where id = p_member;
   if not found then raise exception 'introuvable'; end if;
