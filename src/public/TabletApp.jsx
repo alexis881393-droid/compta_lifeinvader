@@ -763,7 +763,7 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
       try {
         const html = await (await fetch('/', { cache: 'no-store' })).text()
         const live = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
-        const busy = document.querySelector('.ltv-player, .reader-sheet, .overlay, .modal, input:focus, textarea:focus')
+        const busy = document.querySelector('.ltv-player, .reader-sheet, .overlay, .modal, .ck-zoom, .ck-chip, input:focus, textarea:focus')
         if (live && live !== mine && !busy) window.location.reload()
       } catch { /* hors ligne : on reessaie plus tard */ }
     }

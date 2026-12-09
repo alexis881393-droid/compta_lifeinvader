@@ -2,6 +2,7 @@
 --  Life Contacts (a lancer apres tablette.sql et tablette3.sql)
 --  * Fiches contacts : employe + service + numero, gerees dans Tablette > Life Contacts (patron)
 --  * Chat : une conversation par abonne de la tablette, reponses depuis la page Chat de la compta
+--  * Pieces jointes dans le chat (relancer ce fichier si une version precedente est deja installee)
 -- ============================================================
 
 create table if not exists public.contact_cards (
@@ -32,6 +33,8 @@ create table if not exists public.contact_messages (
   body text not null,
   created_at timestamptz not null default now()
 );
+-- pieces jointes : [{url, name, type, size}] (fichiers du bucket media)
+alter table public.contact_messages add column if not exists files jsonb not null default '[]'::jsonb;
 create index if not exists contact_messages_thread_idx on public.contact_messages (thread_id, created_at);
 
 alter table public.contact_cards enable row level security;
@@ -51,7 +54,7 @@ $$;
 create or replace function public.contact_msg_json(x public.contact_messages) returns json
 language sql stable security definer set search_path = public as $$
   select json_build_object(
-    'id', x.id, 'from_staff', x.from_staff, 'body', x.body, 'created_at', x.created_at,
+    'id', x.id, 'from_staff', x.from_staff, 'body', x.body, 'files', x.files, 'created_at', x.created_at,
     'author', case when x.from_staff
       then (select coalesce(nullif(trim(m.full_name), ''), m.username) from members m where m.id = x.member_id) end)
 $$;
@@ -60,13 +63,36 @@ create or replace function public.contact_clean(p_body text) returns text
 language plpgsql immutable as $$
 declare b text := trim(coalesce(p_body, ''));
 begin
-  if b = '' then raise exception 'message_vide'; end if;
   if length(b) > 1000 then raise exception 'message_trop_long'; end if;
   return b;
 end $$;
 
+-- garde seulement des fichiers du stockage media du site, 6 max, champs connus
+create or replace function public.contact_files(p_files jsonb) returns jsonb
+language plpgsql immutable as $$
+declare f jsonb; v_out jsonb := '[]'::jsonb;
+begin
+  if p_files is null or jsonb_typeof(p_files) <> 'array' then return v_out; end if;
+  if jsonb_array_length(p_files) > 6 then raise exception 'trop_de_fichiers'; end if;
+  for f in select * from jsonb_array_elements(p_files) loop
+    if jsonb_typeof(f) <> 'object' or coalesce(f->>'url', '') !~ '^https://[^/]+/storage/v1/object/public/media/[^?#]+$' then
+      raise exception 'fichier_invalide';
+    end if;
+    v_out := v_out || jsonb_build_array(jsonb_build_object(
+      'url', f->>'url',
+      'name', left(coalesce(nullif(trim(f->>'name'), ''), 'fichier'), 160),
+      'type', left(coalesce(f->>'type', ''), 100),
+      'size', case when coalesce(f->>'size', '') ~ '^[0-9]{1,12}$' then (f->>'size')::bigint else 0 end));
+  end loop;
+  return v_out;
+end $$;
+
 revoke execute on function public.contact_card_json(public.contact_cards), public.contact_msg_json(public.contact_messages),
-  public.contact_clean(text) from public, anon, authenticated;
+  public.contact_clean(text), public.contact_files(jsonb) from public, anon, authenticated;
+
+-- anciennes versions sans pieces jointes
+drop function if exists public.pub_contact_send(uuid, text);
+drop function if exists public.chat_send(uuid, bigint, text);
 
 -- ---------- Tablette publique ----------
 -- p_seen : la fenetre est ouverte, les reponses passent en lu
@@ -91,19 +117,21 @@ begin
       (select count(*) from contact_messages where thread_id = t.id and from_staff and created_at > t.user_seen_at) end);
 end $$;
 
-create or replace function public.pub_contact_send(p_token uuid, p_body text) returns json
+create or replace function public.pub_contact_send(p_token uuid, p_body text, p_files jsonb default '[]'::jsonb) returns json
 language plpgsql security definer set search_path = public as $$
-declare u public.public_users; tid bigint; b text; x public.contact_messages;
+declare u public.public_users; tid bigint; b text; fs jsonb; x public.contact_messages;
 begin
   u := pub_actor(p_token);
   b := contact_clean(p_body);
+  fs := contact_files(p_files);
+  if b = '' and jsonb_array_length(fs) = 0 then raise exception 'message_vide'; end if;
   insert into contact_threads (user_id) values (u.id)
   on conflict (user_id) do update set last_at = now(), user_seen_at = now()
   returning id into tid;
   if (select count(*) from contact_messages where thread_id = tid and not from_staff and created_at > now() - interval '20 seconds') >= 5 then
     raise exception 'trop_vite';
   end if;
-  insert into contact_messages (thread_id, body) values (tid, b) returning * into x;
+  insert into contact_messages (thread_id, body, files) values (tid, b, fs) returning * into x;
   return contact_msg_json(x);
 end $$;
 
@@ -147,16 +175,18 @@ begin
     from contact_messages x where x.id in (select id from contact_messages where thread_id = p_thread order by created_at desc, id desc limit 300)), '[]'::json);
 end $$;
 
-create or replace function public.chat_send(p_token uuid, p_thread bigint, p_body text) returns json
+create or replace function public.chat_send(p_token uuid, p_thread bigint, p_body text, p_files jsonb default '[]'::jsonb) returns json
 language plpgsql security definer set search_path = public as $$
-declare a public.members; b text; x public.contact_messages;
+declare a public.members; b text; fs jsonb; x public.contact_messages;
 begin
   a := actor(p_token);
   if not has_perm(a, 'chat') then raise exception 'interdit'; end if;
   b := contact_clean(p_body);
+  fs := contact_files(p_files);
+  if b = '' and jsonb_array_length(fs) = 0 then raise exception 'message_vide'; end if;
   update contact_threads set last_at = now(), staff_seen_at = now() where id = p_thread;
   if not found then raise exception 'introuvable'; end if;
-  insert into contact_messages (thread_id, from_staff, member_id, body) values (p_thread, true, a.id, b) returning * into x;
+  insert into contact_messages (thread_id, from_staff, member_id, body, files) values (p_thread, true, a.id, b, fs) returning * into x;
   return contact_msg_json(x);
 end $$;
 
@@ -221,8 +251,8 @@ begin
 end $$;
 
 grant execute on function
-  public.pub_contacts(uuid, boolean), public.pub_contact_send(uuid, text),
-  public.chat_threads(uuid), public.chat_unread(uuid), public.chat_messages(uuid, bigint), public.chat_send(uuid, bigint, text),
+  public.pub_contacts(uuid, boolean), public.pub_contact_send(uuid, text, jsonb),
+  public.chat_threads(uuid), public.chat_unread(uuid), public.chat_messages(uuid, bigint), public.chat_send(uuid, bigint, text, jsonb),
   public.contact_card_list(uuid), public.contact_card_save(uuid, bigint, bigint, text, text, text, boolean),
   public.contact_card_move(uuid, bigint, int), public.contact_card_delete(uuid, bigint)
   to anon, authenticated;

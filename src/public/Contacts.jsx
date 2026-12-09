@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { PaperPlaneRight, Phone, Copy, Check, ChatsCircle, UsersThree } from '@phosphor-icons/react'
+import { Phone, Copy, Check, ChatsCircle, UsersThree } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
+import { Composer, Attachments } from '../components/ChatKit'
 
 const hm = (d) => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const dayLabel = (d) => {
@@ -15,6 +16,8 @@ const ERR = {
   message_vide: 'Écris un message avant d’envoyer.',
   message_trop_long: 'Message trop long (1000 caractères max).',
   trop_vite: 'Doucement ! Attends quelques secondes avant de renvoyer un message.',
+  trop_de_fichiers: '6 pièces jointes maximum par message.',
+  fichier_invalide: 'Pièce jointe refusée.',
 }
 
 function ContactCard({ c, i }) {
@@ -44,9 +47,6 @@ function ContactCard({ c, i }) {
 
 export default function Contacts({ token, user, onUnread }) {
   const [data, setData] = useState(null)
-  const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
   const [missing, setMissing] = useState(false)
   const box = useRef(null)
   const stick = useRef(true)
@@ -70,18 +70,12 @@ export default function Contacts({ token, user, onUnread }) {
     if (el && stick.current) el.scrollTop = el.scrollHeight
   }, [data?.messages])
 
-  async function send(e) {
-    e.preventDefault()
-    const body = text.trim()
-    if (!body || busy) return
-    setBusy(true)
-    setErr('')
-    const { data: m, error } = await supabase.rpc('pub_contact_send', { p_token: token, p_body: body })
-    setBusy(false)
-    if (error) return setErr(ERR[error.message] || 'Envoi impossible pour le moment.')
-    setText('')
+  async function send(body, files) {
+    const { data: m, error } = await supabase.rpc('pub_contact_send', { p_token: token, p_body: body, p_files: files })
+    if (error) return ERR[error.message] || 'Envoi impossible pour le moment.'
     stick.current = true
     setData((d) => ({ ...(d || { cards: [] }), messages: [...(d?.messages || []), m] }))
+    return null
   }
 
   const msgs = data?.messages ?? []
@@ -117,7 +111,8 @@ export default function Contacts({ token, user, onUnread }) {
                 <div className={`lc-row${m.from_staff ? ' staff' : ' mine'}${head ? ' head' : ''}`}>
                   <div className="lc-bubble">
                     {head && <b className="lc-author">{m.from_staff ? `${m.author || 'Lifeinvader'} · Lifeinvader` : me}</b>}
-                    <p>{m.body}</p>
+                    {m.body && <p>{m.body}</p>}
+                    <Attachments files={m.files} />
                     <time>{hm(m.created_at)}</time>
                   </div>
                 </div>
@@ -125,15 +120,7 @@ export default function Contacts({ token, user, onUnread }) {
             )
           })}
         </div>
-        <form className="lc-send" onSubmit={send}>
-          <textarea
-            rows={1} value={text} maxLength={1000} placeholder="Écris ton message…" disabled={missing}
-            onChange={(e) => { setText(e.target.value); setErr('') }}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e) }}
-          />
-          <button className="lc-go" disabled={busy || !text.trim() || missing} aria-label="Envoyer"><PaperPlaneRight size={20} weight="fill" /></button>
-        </form>
-        {err && <p className="lc-err">{err}</p>}
+        <Composer onSend={send} placeholder="Écris ton message…" disabled={missing} />
       </section>
 
       {cards.length > 0 && (

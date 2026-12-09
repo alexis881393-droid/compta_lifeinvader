@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { PaperPlaneRight, ChatsCircle, Phone, MagnifyingGlass, ArrowLeft } from '@phosphor-icons/react'
+import { ChatsCircle, Paperclip, Phone, MagnifyingGlass, ArrowLeft } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
+import { Composer, Attachments } from '../components/ChatKit'
 
 const hm = (d) => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const when = (d) => {
@@ -10,6 +11,12 @@ const when = (d) => {
 }
 const dayLabel = (d) => new Date(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const nameOf = (u) => u?.display_name || u?.username || '?'
+const SEND_ERR = {
+  message_trop_long: 'Message trop long (1000 caractères max).',
+  trop_de_fichiers: '6 pièces jointes maximum par message.',
+  fichier_invalide: 'Pièce jointe refusée.',
+  message_vide: 'Écris un message ou joins un fichier.',
+}
 const missingFn = (e) => /function|schema cache/i.test(e?.message || '')
 
 function Av({ u, size = 42 }) {
@@ -25,9 +32,7 @@ export default function Chat() {
   const [threads, setThreads] = useState(null)
   const [sel, setSel] = useState(null)
   const [msgs, setMsgs] = useState(null)
-  const [text, setText] = useState('')
   const [q, setQ] = useState('')
-  const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const box = useRef(null)
   const stick = useRef(true)
@@ -64,19 +69,14 @@ export default function Chat() {
     if (el && stick.current) el.scrollTop = el.scrollHeight
   }, [msgs])
 
-  async function send(e) {
-    e.preventDefault()
-    const body = text.trim()
-    if (!body || busy || !sel) return
-    setBusy(true)
-    const { data, error } = await supabase.rpc('chat_send', { p_token: token, p_thread: sel, p_body: body })
-    setBusy(false)
-    if (error) return setErr(error.message === 'message_trop_long' ? 'Message trop long (1000 caractères max).' : 'Envoi impossible.')
-    setErr('')
-    setText('')
+  async function send(body, files) {
+    if (!sel) return 'Choisis une conversation.'
+    const { data, error } = await supabase.rpc('chat_send', { p_token: token, p_thread: sel, p_body: body, p_files: files })
+    if (error) return SEND_ERR[error.message] || 'Envoi impossible.'
     stick.current = true
     setMsgs((m) => [...(m || []), data])
     loadThreads()
+    return null
   }
 
   const cur = threads?.find((t) => t.id === sel)
@@ -103,7 +103,7 @@ export default function Chat() {
                 <Av u={t.user} />
                 <span className="ch-item-txt">
                   <span className="ch-item-top"><strong>{nameOf(t.user)}</strong><time>{when(t.last_at)}</time></span>
-                  <small>{t.last?.from_staff ? `${t.last.author === me ? 'Toi' : t.last.author} : ` : ''}{t.last?.body}</small>
+                  <small>{t.last?.from_staff ? `${t.last.author === me ? 'Toi' : t.last.author} : ` : ''}{t.last?.body || (t.last?.files?.length ? <><Paperclip size={12} /> Pièce jointe</> : '')}</small>
                 </span>
                 {t.unread > 0 && <i className="ch-badge">{t.unread}</i>}
               </button>
@@ -138,7 +138,8 @@ export default function Chat() {
                         <div className={`lc-row${m.from_staff ? ' mine' : ' staff'}${head ? ' head' : ''}`}>
                           <div className="lc-bubble">
                             {head && <b className="lc-author">{m.from_staff ? (m.author === me ? 'Toi' : m.author) : nameOf(cur.user)}</b>}
-                            <p>{m.body}</p>
+                            {m.body && <p>{m.body}</p>}
+                            <Attachments files={m.files} />
                             <time>{hm(m.created_at)}</time>
                           </div>
                         </div>
@@ -146,13 +147,7 @@ export default function Chat() {
                     )
                   })}
                 </div>
-                <form className="lc-send" onSubmit={send}>
-                  <textarea rows={1} value={text} maxLength={1000} placeholder={`Répondre à ${nameOf(cur.user)}…`}
-                    onChange={(e) => setText(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e) }} />
-                  <button className="lc-go" disabled={busy || !text.trim()} aria-label="Envoyer"><PaperPlaneRight size={20} weight="fill" /></button>
-                </form>
-                {err && <p className="lc-err">{err}</p>}
+                <Composer key={cur.id} onSend={send} placeholder={`Répondre à ${nameOf(cur.user)}…`} />
               </>
             )}
           </section>
