@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Coins, Warning, CheckCircle, Check } from '@phosphor-icons/react'
+import { useLive } from '../lib/live'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
@@ -43,6 +44,7 @@ export default function Salaries() {
     setC(r.data); setStaff(s.data ?? [])
   }, [token, week])
   useEffect(() => { load() }, [load])
+  useLive(load, 8000, week === null)
 
   const rows = c?.staff ?? []
   const byId = Object.fromEntries(staff.map((m) => [m.id, m]))

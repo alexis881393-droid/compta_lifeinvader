@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Package, CheckCircle, Handshake, UsersThree, CurrencyDollar, Clock, ArrowCounterClockwise, CaretLeft } from '@phosphor-icons/react'
+import { useLive } from '../lib/live'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
@@ -82,6 +83,7 @@ Elle revient dans les commandes en cours. Le solde facturé à la validation est
     setData(d)
   }), [token])
   useEffect(() => { load() }, [load])
+  useLive(load)
   const open = data?.open ?? []
   const due = open.reduce((a, o) => a + Number(o.remaining), 0)
 

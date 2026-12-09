@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Plus, Handshake, Copy, Check, ArrowsClockwise, Trash, Link as LinkIcon, Percent, Package } from '@phosphor-icons/react'
+import { useLive } from '../lib/live'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
@@ -105,6 +106,7 @@ export default function Partners() {
     setList(data ?? [])
   }), [token])
   useEffect(() => { load() }, [load])
+  useLive(load)
   const cur = list?.find((p) => p.id === sel)
 
   return (

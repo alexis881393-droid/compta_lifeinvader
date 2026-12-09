@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Scales, LockSimple, Warning, TrendUp, TrendDown, Buildings } from '@phosphor-icons/react'
+import { useLive } from '../lib/live'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
@@ -35,6 +36,7 @@ export default function Accounting() {
     setC(r.data); setInv(i.data ?? []); setSubs(a.data ?? [])
   }, [token, week])
   useEffect(() => { load() }, [load])
+  useLive(load, 8000, week === null)
 
   async function close() {
     if (!await ask(`Clôturer la semaine ?\n\nCA ${money(c.ca)} · résultat ${money(c.net)} · Trivium ${money(c.trivium)}.\n\nLes factures, charges et abonnements de la semaine passent en archive et une nouvelle semaine commence. Cette action est définitive.`)) return

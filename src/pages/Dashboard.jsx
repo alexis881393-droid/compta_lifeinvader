@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Newspaper, MegaphoneSimple, IdentificationBadge, CurrencyDollar, ChartLineUp, Wallet } from '@phosphor-icons/react'
+import { useLive } from '../lib/live'
 import { supabase } from '../lib/supabase'
 import CountUp from '../components/CountUp'
 import { useAuth } from '../auth/AuthContext'
@@ -26,6 +27,7 @@ export default function Dashboard() {
   const { token } = useAuth()
   const [s, setS] = useState(null)
   const [me, setMe] = useState(null)
+  const [tick, setTick] = useState(null)
 
   useEffect(() => {
     async function load() {
@@ -42,9 +44,11 @@ export default function Dashboard() {
       const week = st.week_revenue ?? 0
       setS({ subs, subsActive, pending, week, infl, staff, followers })
     }
-    load()
-    supabase.rpc('my_week', { p_token: token }).then(({ data, error }) => setMe(error ? false : data))
+    const all = () => Promise.all([load(), supabase.rpc('my_week', { p_token: token }).then(({ data, error }) => setMe(error ? false : data))])
+    all()
+    setTick(() => all)
   }, [token])
+  useLive(tick ?? (() => {}), 10000, !!tick)
 
   return (
     <>

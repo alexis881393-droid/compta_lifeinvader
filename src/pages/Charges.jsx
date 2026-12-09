@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Plus, Trash, Wallet } from '@phosphor-icons/react'
+import { useLive } from '../lib/live'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
@@ -20,6 +21,7 @@ export default function Charges() {
     setList(data ?? [])
   }), [token, week])
   useEffect(() => { load() }, [load])
+  useLive(load, 8000, week === null)
 
   async function add(e) {
     e.preventDefault()

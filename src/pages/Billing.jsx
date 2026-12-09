@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Receipt, Archive, ListBullets, Check, Trash, Plus, UsersThree, Handshake, CurrencyDollar, Package, PencilSimple, ClockCounterClockwise, CaretDown, Gift, Television, MagnifyingGlass, X } from '@phosphor-icons/react'
+import { useLive } from '../lib/live'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
@@ -596,6 +597,7 @@ function useWeekData(token, week, enabled = true) {
     setD({ list: l.data ?? [], deleted: x.data ?? [], subs: a.data ?? [] })
   }, [token, week, enabled])
   useEffect(() => { load() }, [load])
+  useLive(load, 8000, enabled && week === null)
   return { ...d, err, load }
 }
 
