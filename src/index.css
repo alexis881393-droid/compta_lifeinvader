@@ -1798,6 +1798,7 @@ button.order-step:hover .dot { border-color: var(--red-hi); }
 /* Sponsorise : carrousel (une pub a la fois, 5 s) */
 .spx-carousel { display: flex; flex-direction: column; gap: 10px; }
 .spx-stage { display: grid; }
+.spx-slide.spx-box { padding: 0; background: none; border: 0; border-radius: 0; }
 .spx-slide { grid-area: 1 / 1; opacity: 0; transform: translateX(24px) scale(0.98); pointer-events: none; transition: opacity 0.55s var(--ease), transform 0.55s var(--ease); }
 .spx-slide.on { opacity: 1; transform: none; pointer-events: auto; }
 .spx-dots { display: flex; justify-content: center; gap: 6px; }

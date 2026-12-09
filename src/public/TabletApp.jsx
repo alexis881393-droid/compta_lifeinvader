@@ -367,7 +367,7 @@ function Featured({ list, onPick }) {
   )
 }
 
-const AD_MS = 5000
+const AD_MS = 10000
 
 function Sponsored({ ads }) {
   const [i, setI] = useState(0)
