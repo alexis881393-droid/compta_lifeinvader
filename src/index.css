@@ -2011,3 +2011,9 @@ button.order-step:hover .dot { border-color: var(--red-hi); }
 .ck-clip { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 1px solid #ffffff14; background: #1a1a1f; color: var(--mute); display: grid; place-items: center; cursor: pointer; transition: color 0.2s, border-color 0.2s, transform 0.2s var(--ease); }
 .ck-clip:hover:not(:disabled) { color: var(--text); border-color: #e3121a90; transform: rotate(-12deg); }
 .ck-clip:disabled { opacity: 0.4; }
+
+/* Recherche du chat : pas de cadre interne, le reflet rouge entoure toute la bulle */
+.ch-search { border-radius: 999px; padding: 0 16px; height: 44px; transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease), color 0.25s; }
+.ch-search input:not([type='checkbox']):not([type='file']),
+.ch-search input:not([type='checkbox']):not([type='file']):focus { border: 0; background: transparent; box-shadow: none; padding: 0; height: 100%; border-radius: 0; }
+.ch-search:focus-within { border-color: var(--red); box-shadow: 0 0 0 3px #e3121a33, 0 0 18px -4px #e3121a80; color: var(--red-hi); }
