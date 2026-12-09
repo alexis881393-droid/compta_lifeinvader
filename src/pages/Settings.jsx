@@ -91,7 +91,7 @@ function GradeCard({ g, token, onChange }) {
         <button className="icon-btn" title="Supprimer le grade" onClick={del}><Trash size={16} /></button>
       </div>
       <div className="perm-chips">
-        {PAGES.map((p) => (
+        {PAGES.filter((p) => !p.all).map((p) => (
           <button key={p.key} type="button" className={`perm${perms.has(p.key) ? ' on' : ''}`} onClick={() => toggle(p.key)} aria-pressed={perms.has(p.key)}>
             {perms.has(p.key) && <Check size={13} weight="bold" />}{p.label}
           </button>
