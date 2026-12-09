@@ -11,6 +11,7 @@ import Modal from '../components/Modal'
 import { UNIVERSES, universeOf } from '../lib/universes'
 import LtvPlus, { Player as LtvPlayer } from './Ltv'
 import { Upsell, MyBouquets } from './Bouquets'
+import { TvPromo, MagPromo } from './Locked'
 import { bouquetOf } from '../lib/bouquets'
 import { ltvCat, ytThumb } from '../lib/ltv'
 
@@ -419,9 +420,31 @@ function UniverseTile({ u, mags, onPick, i }) {
   )
 }
 
-function Magazines({ feed, q, setQ, uni, setUni, ...cardProps }) {
+function Magazines({ feed, q, setQ, uni, setUni, locked, prices, onSubscribe, ...cardProps }) {
   const u = universeOf(uni)
   const by = useMemo(() => Object.fromEntries(UNIVERSES.map((x) => [x.key, (feed ?? []).filter((p) => p.universe === x.key)])), [feed])
+  // Sans bouquet Life Magazine : bandeau d'abonnement, magazines offerts et apercu flou du kiosque
+  if (locked) {
+    const free = (feed ?? []).filter((p) => p.free)
+    return (
+      <div className="mags-col">
+        <MagPromo prices={prices} onSubscribe={onSubscribe} />
+        {free.length > 0 && (
+          <>
+            <h3 className="lk-h"><Gift size={20} weight="fill" /> Tes magazines offerts</h3>
+            <div className="poster-list">{free.map((p) => <Card key={p.id} p={p} isNew={cardProps.isNew(p)} onOpen={cardProps.onOpen} onFav={cardProps.onFav} onReact={cardProps.onReact} />)}</div>
+          </>
+        )}
+        <h3 className="lk-h"><LockSimple size={20} weight="fill" /> Aperçu du kiosque</h3>
+        <div className="lk-peek" onClick={onSubscribe}>
+          <div className="univ-grid" inert>
+            {UNIVERSES.map((x, i) => <UniverseTile key={x.key} u={x} i={i} mags={by[x.key]} onPick={() => {}} />)}
+          </div>
+          <button className="lk-peek-cta"><LockSimple size={22} weight="fill" /> Abonne-toi pour ouvrir le kiosque</button>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="mags-col">
       {q ? (
@@ -772,6 +795,10 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
   }
 
   const current = TABS.find((t) => t.key === tab)
+  // access absent tant que bouquets.sql n'est pas installe : rien n'est verrouille
+  const noMag = !!user.access && !user.access.mag
+  const noTv = !!user.access && !user.access.tv
+  const goSubscribe = useCallback(() => { setUpsell(null); setTab('profile'); setQ('') }, [])
   const close = useCallback(() => setOpen(null), [])
 
   return (
@@ -815,8 +842,8 @@ export default function TabletApp({ token, user, onUser, onLogout, onExpired }) 
 
         <main className="app-body">
           {tab === 'news' && <Home side={side} onPickInfl={setInfl}><News items={news} q={q} onAction={newsAction} /></Home>}
-          {tab === 'home' && <Home side={side} onPickInfl={setInfl}><Magazines feed={feed} q={q} setQ={setQ} uni={uni} setUni={setUni} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></Home>}
-          {tab === 'ltv' && <LtvPlus list={ltv} onLocked={() => setUpsell('tv')} />}
+          {tab === 'home' && <Home side={side} onPickInfl={setInfl}><Magazines feed={feed} q={q} setQ={setQ} uni={uni} setUni={setUni} locked={noMag} prices={user.prices} onSubscribe={goSubscribe} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></Home>}
+          {tab === 'ltv' && (noTv ? <TvPromo list={ltv} prices={user.prices} onSubscribe={goSubscribe} /> : <LtvPlus list={ltv} onLocked={() => setUpsell('tv')} />)}
           {tab === 'saved' && <div className="saved-wrap"><Feed saved feed={feed} q={q} isNew={isNew} onOpen={openPub} onFav={toggleFav} onReact={react} /></div>}
           {tab === 'profile' && <Profile token={token} user={user} onUser={onUser} toast={toast} />}
         </main>

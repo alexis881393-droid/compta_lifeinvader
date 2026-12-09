@@ -6,7 +6,7 @@
 -- ---------- Reglages ----------
 insert into public.app_settings (key, value) values
   ('bouquet_prices', '{"mag": 300, "tv": 500, "news": 200, "music": 200, "full": 800}'::jsonb),
-  ('free_magazines', '3'::jsonb)
+  ('free_magazines', '2'::jsonb)
 on conflict (key) do nothing;
 
 -- ---------- Bouquets souscrits ----------
@@ -48,7 +48,7 @@ language sql stable security definer set search_path = public as $$
   select coalesce(array_agg(id), '{}') from (
     select id from publications where status = 'published' and kind = 'magazine'
     order by published_at asc, id asc
-    limit greatest(0, coalesce((setting('free_magazines') #>> '{}')::int, 3))) x
+    limit greatest(0, coalesce((setting('free_magazines') #>> '{}')::int, 2))) x
 $$;
 
 revoke execute on function public.pub_access(bigint), public.free_magazine_ids() from public, anon, authenticated;

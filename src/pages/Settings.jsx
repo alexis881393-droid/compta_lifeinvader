@@ -7,7 +7,7 @@ import { BOUQUETS } from '../lib/bouquets'
 
 function Tarifs({ token }) {
   const [prices, setPrices] = useState(() => Object.fromEntries(BOUQUETS.map((b) => [b.key, String(b.price)])))
-  const [free, setFree] = useState('3')
+  const [free, setFree] = useState('2')
   const [contact, setContact] = useState('')
   const [state, setState] = useState('')
 
@@ -48,7 +48,7 @@ function Tarifs({ token }) {
             </label>
           ))}
           <label>Magazines offerts sans abonnement
-            <div className="money-input"><input type="number" min="0" max="50" value={free} onChange={(e) => setFree(e.target.value)} required /><span>premiers numéros</span></div>
+            <div className="money-input"><input type="number" min="0" max="50" value={free} onChange={(e) => setFree(e.target.value)} required /><span>numéros offerts</span></div>
           </label>
         </div>
         <label>Message affiché aux joueurs pour payer

@@ -134,7 +134,7 @@ export function MyBouquets({ user, token, onUser, toast }) {
   return (
     <div className="bq-mine">
       <div className="bq-active">
-        {subs.length === 0 && <p className="col-empty">Aucun bouquet actif. Tu as accès aux catalogues et aux {Number(user.free_magazines ?? 3)} premiers magazines.</p>}
+        {subs.length === 0 && <p className="col-empty">Aucun bouquet actif. Tu as accès aux catalogues et aux {Number(user.free_magazines ?? 2)} magazines offerts.</p>}
         {subs.map((s) => {
           const b = bouquetOf(s.bouquet)
           return (
