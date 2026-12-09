@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Receipt, Archive, ListBullets, Check, Trash, Plus, UsersThree, Handshake, CurrencyDollar, Package, PencilSimple, ClockCounterClockwise, CaretDown, Gift, Television } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
@@ -79,67 +79,100 @@ function Amount({ q, s }) {
   )
 }
 
-/* ---------- Ligne de saisie ---------- */
+/* ---------- Saisie d'une facture (un ou plusieurs services) ---------- */
+const newItem = () => ({ key: crypto.randomUUID(), sid: '', unit: '', followers: '' })
+
+function ItemRow({ it, n, services, partner, onChange, onRemove }) {
+  const s = services.find((x) => String(x.id) === it.sid)
+  const q = quote(s, partner, it.followers, it.unit)
+  function pick(v) {
+    const x = services.find((y) => String(y.id) === v)
+    onChange({ ...it, sid: v, unit: x ? String(Number(x.price)) : '', followers: '' })
+  }
+  return (
+    <div className="inv-item">
+      <span className="inv-num">{n}</span>
+      <label className="inv-f svc">Service<ServiceSelect services={services} value={it.sid} onChange={pick} /></label>
+      <label className="inv-f price">Prix{s?.per_followers ? ` / ${s.per_followers} abonnés` : ''}
+        <input type="number" min="0" step="1" value={it.unit} onChange={(e) => onChange({ ...it, unit: e.target.value })} placeholder="—" disabled={!s} />
+      </label>
+      {s?.per_followers && (
+        <label className="inv-f small">Abonnés du compte
+          <input type="number" min="0" value={it.followers} onChange={(e) => onChange({ ...it, followers: e.target.value })} placeholder="Ex : 50" required />
+        </label>
+      )}
+      <div className="inv-f amount"><span>Montant</span><Amount q={q} s={s} /></div>
+      {onRemove && <button type="button" className="icon-btn inv-rm" onClick={onRemove} title="Retirer ce service" aria-label="Retirer ce service"><Trash size={16} /></button>}
+      {s && it.unit !== '' && Number(it.unit) !== Number(s.price) && <p className="inv-note">Prix modifié : catalogue {money(s.price)}</p>}
+    </div>
+  )
+}
+
 function InvoiceLine({ token, services, staff, partners, onDone }) {
-  const [sid, setSid] = useState('')
+  const [items, setItems] = useState(() => [newItem()])
   const [team, setTeam] = useState({ shared: false, ids: [] })
   const [pid, setPid] = useState('')
-  const [followers, setFollowers] = useState('')
   const [client, setClient] = useState('')
-  const [unit, setUnit] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const s = services.find((x) => String(x.id) === sid)
   const p = partners.find((x) => String(x.id) === pid)
-  const q = quote(s, p, followers, unit)
-  const ok = s && (team.shared || team.ids.length) && (!s.per_followers || q?.qty > 0) && unit !== '' && Number(unit) >= 0
+  const rows = items.map((it) => {
+    const s = services.find((x) => String(x.id) === it.sid)
+    return { it, s, q: quote(s, p, it.followers, it.unit) }
+  })
+  const filled = rows.filter((r) => r.s)
+  const itemsOk = filled.length > 0 && filled.every(({ it, s, q }) => (!s.per_followers || q?.qty > 0) && it.unit !== '' && Number(it.unit) >= 0)
+  const ok = itemsOk && (team.shared || team.ids.length)
+  const tracked = filled.some((r) => r.s.statuses?.length)
+  const sum = filled.reduce((a, r) => ({ total: a.total + (r.q?.total || 0), paid: a.paid + (r.q?.paid || 0) }), { total: 0, paid: 0 })
 
-  function pickService(v) {
-    setSid(v)
-    const x = services.find((y) => String(y.id) === v)
-    setUnit(x ? String(Number(x.price)) : '')
-  }
+  const setItem = (k) => (v) => setItems((l) => l.map((x) => (x.key === k ? v : x)))
 
   async function submit(e) {
     e.preventDefault()
     if (!ok) return
     setBusy(true); setErr('')
-    const { error } = await supabase.rpc('invoice_create', {
-      p_token: token, p_service: s.id, p_members: team.shared ? [] : team.ids, p_shared: team.shared,
-      p_partner: p ? p.id : null, p_client: client, p_followers: s.per_followers ? Number(followers) : null, p_unit: Number(unit),
+    const payload = filled.map(({ it, s }) => ({ service: s.id, unit: Number(it.unit), followers: s.per_followers ? Number(it.followers) : null }))
+    const { error } = await supabase.rpc('invoice_create_many', {
+      p_token: token, p_items: payload, p_members: team.shared ? [] : team.ids, p_shared: team.shared,
+      p_partner: p ? p.id : null, p_client: client,
     })
     setBusy(false)
     if (error) return setErr(errText(error))
-    setSid(''); setFollowers(''); setClient(''); setUnit('')
+    setItems([newItem()]); setClient('')
     onDone()
   }
 
   return (
-    <form className="inv-line panel" onSubmit={submit}>
-      <label className="inv-f svc">Service<ServiceSelect services={services} value={sid} onChange={pickService} /></label>
-      <div className="inv-f">Employés<MemberPick staff={staff} shared={team.shared} ids={team.ids} onChange={setTeam} /></div>
-      <label className="inv-f">Partenaire
-        <select value={pid} onChange={(e) => setPid(e.target.value)}>
-          <option value="">Aucun</option>
-          {partners.filter((x) => x.active).map((x) => <option key={x.id} value={x.id}>{x.name}{Number(x.discount) ? ` (−${x.discount} %)` : ''}</option>)}
-        </select>
-      </label>
-      <label className="inv-f price">Prix{s?.per_followers ? ` / ${s.per_followers} abonnés` : ''}
-        <input type="number" min="0" step="1" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="—" disabled={!s} />
-      </label>
-      {s?.per_followers && (
-        <label className="inv-f small">Abonnés du compte
-          <input type="number" min="0" value={followers} onChange={(e) => setFollowers(e.target.value)} placeholder="Ex : 50" required />
+    <form className="inv-form panel" onSubmit={submit}>
+      <div className="inv-common">
+        <div className="inv-f">Employés<MemberPick staff={staff} shared={team.shared} ids={team.ids} onChange={setTeam} /></div>
+        <label className="inv-f">Partenaire
+          <select value={pid} onChange={(e) => setPid(e.target.value)}>
+            <option value="">Aucun</option>
+            {partners.filter((x) => x.active).map((x) => <option key={x.id} value={x.id}>{x.name}{Number(x.discount) ? ` (−${x.discount} %)` : ''}</option>)}
+          </select>
         </label>
-      )}
-      {s?.statuses?.length > 0 && !p && (
-        <label className="inv-f">Client
-          <input value={client} onChange={(e) => setClient(e.target.value)} placeholder="Nom du client" />
-        </label>
-      )}
-      <div className="inv-f amount"><span>Montant</span><Amount q={q} s={s} /></div>
-      <button className="btn inv-ok" disabled={!ok || busy}><Check size={18} weight="bold" /> Valider</button>
-      {s && unit !== '' && Number(unit) !== Number(s.price) && <p className="inv-note">Prix modifié : catalogue {money(s.price)}</p>}
+        {tracked && !p && (
+          <label className="inv-f">Client
+            <input value={client} onChange={(e) => setClient(e.target.value)} placeholder="Nom du client" />
+          </label>
+        )}
+      </div>
+      <div className="inv-items">
+        {items.map((it, i) => (
+          <ItemRow key={it.key} it={it} n={i + 1} services={services} partner={p} onChange={setItem(it.key)}
+            onRemove={items.length > 1 ? () => setItems((l) => l.filter((x) => x.key !== it.key)) : null} />
+        ))}
+      </div>
+      <div className="inv-foot">
+        <button type="button" className="btn ghost small" onClick={() => setItems((l) => [...l, newItem()])} disabled={items.length >= 20}><Plus size={16} /> Ajouter un service</button>
+        <span className="grow" />
+        {filled.length > 1 && (
+          <span className="inv-sum">{filled.length} services · total <b>{money(sum.total)}</b>{sum.paid < sum.total && <> · encaissé maintenant <b>{money(sum.paid)}</b></>}</span>
+        )}
+        <button className="btn inv-ok" disabled={!ok || busy}><Check size={18} weight="bold" /> {filled.length > 1 ? 'Valider la facture' : 'Valider'}</button>
+      </div>
       {err && <p className="msg inv-err">{err}</p>}
     </form>
   )
@@ -237,6 +270,7 @@ function History({ inv, onClose }) {
   )
 }
 
+const batchNo = (b) => `F-${String(b).slice(0, 4).toUpperCase()}`
 const teamCell = (i) => (i.shared
   ? <span className="tag wait"><UsersThree size={12} /> Tout le monde</span>
   : i.members?.length > 1 ? <span title="CA partagé à parts égales">{i.member} <small className="muted">({i.members.length} parts)</small></span> : i.member || '—')
@@ -251,10 +285,20 @@ export function InvoiceTable({ list, onEdit, onDelete, onHistory }) {
       <table className="inv-table">
         <thead><tr><th>Service</th><th>Employés</th><th>Partenaire / client</th><th>Total</th><th>Encaissé</th><th>Suivi</th><th>Date</th>{tools && <th />}</tr></thead>
         <tbody>
-          {list.map((i) => {
+          {list.map((i, k) => {
             const edited = i.history?.some((h) => h.action === 'modification')
+            const group = i.batch ? list.filter((x) => x.batch === i.batch) : null
+            const head = group && group.length > 1 && list[k - 1]?.batch !== i.batch
             return (
-              <tr key={i.id}>
+              <Fragment key={i.id}>
+              {head && (
+                <tr className="inv-group">
+                  <td colSpan={tools ? 8 : 7}>
+                    <Receipt size={15} weight="fill" /> Facture <b>{batchNo(i.batch)}</b> · {group.length} services · total <b>{money(group.reduce((a, x) => a + Number(x.total), 0))}</b> · encaissé {money(group.reduce((a, x) => a + Number(x.paid), 0))}
+                  </td>
+                </tr>
+              )}
+              <tr className={group && group.length > 1 ? 'in-group' : undefined}>
                 <td><b className="inv-code">{i.code}</b> {i.label}{i.qty > 1 ? ` ×${i.qty}` : ''}{edited && <button className="tag edit-tag" onClick={() => onHistory?.(i)} title="Voir les modifications">modifiée</button>}</td>
                 <td>{teamCell(i)}</td>
                 <td>{i.partner ? <span className="tag ok"><Handshake size={12} /> {i.partner}{Number(i.discount) ? ` −${i.discount} %` : ''}</span> : i.client || '—'}</td>
@@ -270,6 +314,7 @@ export function InvoiceTable({ list, onEdit, onDelete, onHistory }) {
                   </td>
                 )}
               </tr>
+              </Fragment>
             )
           })}
         </tbody>

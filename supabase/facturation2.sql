@@ -2,6 +2,7 @@
 -- Supabase > SQL Editor > Run (apres compta.sql et admin.sql). Peut etre relance sans risque.
 --  * plusieurs employes par ligne : le CA de la ligne est partage a parts egales entre eux
 --  * prix du service modifiable sur la ligne
+--  * une facture peut contenir plusieurs services (une ligne par service, meme numero de facture)
 --  * chaque ligne est modifiable, avec un motif obligatoire (historique conserve)
 --  * une ligne supprimee reste visible (barree) avec son motif, mais ne compte plus
 --  * les abonnements de la tablette comptent tous dans la compta de la semaine en cours,
@@ -14,6 +15,9 @@ alter table public.invoices add column if not exists updated_at timestamptz;
 alter table public.invoices add column if not exists deleted_at timestamptz;
 alter table public.invoices add column if not exists deleted_by bigint references public.members(id) on delete set null;
 alter table public.invoices add column if not exists delete_reason text;
+-- facture a plusieurs services : les lignes creees ensemble partagent le meme numero
+alter table public.invoices add column if not exists batch uuid;
+create index if not exists invoices_batch_idx on public.invoices (batch);
 
 update public.invoices set members = array[member_id] where member_id is not null and members = '{}';
 update public.invoices set unit = base / greatest(qty, 1) where unit is null;
@@ -104,7 +108,7 @@ language sql stable security definer set search_path = public as $$
     'base', i.base, 'discount', i.discount, 'total', i.total, 'paid', i.paid,
     'remaining', i.total - i.paid, 'statuses', to_jsonb(i.statuses), 'status', i.status, 'done', i.done, 'done_at', i.done_at,
     'by', member_name(i.created_by), 'created_at', i.created_at, 'updated_at', i.updated_at, 'week_id', i.week_id,
-    'deleted_at', i.deleted_at, 'deleted_by', member_name(i.deleted_by), 'delete_reason', i.delete_reason,
+    'deleted_at', i.deleted_at, 'deleted_by', member_name(i.deleted_by), 'delete_reason', i.delete_reason, 'batch', i.batch,
     'history', coalesce((select jsonb_agg(jsonb_build_object('action', l.action, 'reason', l.reason, 'changes', l.changes,
                           'by', member_name(l.member_id), 'at', l.created_at) order by l.created_at)
                          from invoice_log l where l.invoice_id = i.id), '[]'::jsonb))
@@ -151,6 +155,28 @@ begin
   perform ca_attribute(i.id, pd, 'facture');
   insert into invoice_log (invoice_id, action, member_id) values (i.id, 'creation', a.id);
   return invoice_json(i);
+end $$;
+
+-- ---------- Facture a plusieurs services (une ligne par service, meme numero de facture) ----------
+create or replace function public.invoice_create_many(p_token uuid, p_items jsonb, p_members bigint[], p_shared boolean,
+  p_partner bigint, p_client text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_batch uuid; it jsonb; r jsonb; v_out jsonb := '[]'::jsonb; n int;
+begin
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then raise exception 'service_requis'; end if;
+  n := jsonb_array_length(p_items);
+  if n > 20 then raise exception 'trop_de_services'; end if;
+  if n > 1 then v_batch := gen_random_uuid(); end if;
+  for it in select * from jsonb_array_elements(p_items) loop
+    r := invoice_create(p_token, nullif(it ->> 'service', '')::bigint, p_members, p_shared, p_partner, p_client,
+                        nullif(it ->> 'followers', '')::int, nullif(it ->> 'unit', '')::numeric);
+    if v_batch is not null then
+      update invoices set batch = v_batch where id = (r ->> 'id')::bigint;
+      r := r || jsonb_build_object('batch', v_batch);
+    end if;
+    v_out := v_out || jsonb_build_array(r);
+  end loop;
+  return v_out;
 end $$;
 
 -- ---------- Modification (motif obligatoire) ----------
@@ -429,6 +455,7 @@ end $$;
 
 grant execute on function
   public.invoice_create(uuid, bigint, bigint[], boolean, bigint, text, int, numeric),
+  public.invoice_create_many(uuid, jsonb, bigint[], boolean, bigint, text),
   public.invoice_update(uuid, bigint, bigint, bigint[], boolean, bigint, text, int, numeric, text),
   public.invoice_delete(uuid, bigint, text),
   public.invoice_list(uuid, bigint), public.invoice_deleted(uuid, bigint), public.sub_week_list(uuid, bigint),

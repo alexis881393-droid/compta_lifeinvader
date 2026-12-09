@@ -26,6 +26,8 @@ export function quote(service, partner, followers, unit) {
 const ERRORS = {
   interdit: "Tu n'as pas accès à cette action.",
   service_introuvable: 'Service introuvable ou désactivé.',
+  service_requis: 'Ajoute au moins un service.',
+  trop_de_services: '20 services maximum par facture.',
   employe_requis: 'Choisis au moins un employé ou « Tout le monde ».',
   motif_requis: 'Indique le motif.',
   introuvable: 'Ligne introuvable (déjà supprimée ?).',

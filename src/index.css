@@ -2088,3 +2088,24 @@ button.order-step:hover .dot { border-color: var(--red-hi); }
 .figures.dash.no-me .figure.wide { grid-column: span 3; }
 .figures.dash .figure small { line-height: 1.35; }
 @media (max-width: 1100px) { .figures.dash { grid-template-columns: 1fr 1fr; } .figures.dash .figure.lead { grid-row: auto; grid-column: span 2; } .figures.dash .figure.wide, .figures.dash.no-me .figure.wide { grid-column: span 2; } }
+
+/* ---------- Facture a plusieurs services ---------- */
+.inv-form { display: grid; gap: 14px; margin-bottom: 18px; padding: 18px; }
+.inv-common { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; padding-bottom: 14px; border-bottom: 1px solid #ffffff0d; }
+.inv-common .inv-f { flex: 1 1 200px; max-width: 360px; }
+.inv-items { display: grid; gap: 10px; }
+.inv-item { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 16px; background: #0f0f12; border: 1px solid #ffffff0c; animation: lc-pop 0.3s var(--ease) both; }
+.inv-item .inv-f.svc { flex: 2.2 1 260px; }
+.inv-item .inv-f.price { flex: 0 1 130px; }
+.inv-item .inv-f.small { flex: 0 1 140px; }
+.inv-item .inv-f.amount { flex: 0 0 auto; }
+.inv-num { align-self: center; flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #e3121a1f; color: var(--red-hi); font-size: 12px; font-weight: 700; }
+.inv-rm { align-self: center; }
+.inv-rm:hover { color: var(--red-hi); }
+.inv-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.inv-sum { color: var(--mute); font-size: 14px; }
+.inv-sum b { color: #fff; }
+.inv-table tr.inv-group td { padding: 10px 14px; background: linear-gradient(90deg, #e3121a1c, transparent 70%); color: var(--mute); font-size: 13px; border-top: 1px solid #e3121a40; }
+.inv-table tr.inv-group td b { color: #fff; }
+.inv-table tr.inv-group svg { color: var(--red-hi); vertical-align: -2px; margin-right: 4px; }
+.inv-table tr.in-group td:first-child { box-shadow: inset 3px 0 0 #e3121a80; }
