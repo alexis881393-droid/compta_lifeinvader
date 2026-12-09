@@ -45,7 +45,7 @@ export default function Salaries() {
 
   const rows = c?.staff ?? []
   const byId = Object.fromEntries(staff.map((m) => [m.id, m]))
-  const others = week === null ? staff.filter((m) => !m.salaried) : []
+  const others = week === null ? staff.filter((m) => !m.salaried && !m.admin) : []
   const blocked = c && Number(c.result) <= 0
   const total = rows.reduce((a, r) => a + Number(r.total), 0)
 

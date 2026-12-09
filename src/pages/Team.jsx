@@ -7,8 +7,12 @@ export default function Team() {
   const [rows, setRows] = useState([])
   const [grades, setGrades] = useState([])
 
-  const load = () =>
-    supabase.from('members').select('id, username, full_name, role, active, created_at, grade_id').order('created_at').then((r) => setRows(r.data ?? []))
+  const load = async () => {
+    const cols = 'id, username, full_name, role, active, created_at, grade_id'
+    let r = await supabase.from('members').select(`${cols}, is_admin`).order('created_at')
+    if (r.error) r = await supabase.from('members').select(cols).order('created_at')
+    setRows(r.data ?? [])
+  }
   useEffect(() => {
     load()
     supabase.rpc('grade_list', { p_token: token }).then(({ data }) => setGrades(data ?? []))
@@ -19,13 +23,16 @@ export default function Team() {
     load()
   }
 
+  const roleOf = (p) => (p.is_admin ? 'admin' : p.role)
+
   async function patch(p, values) {
-    await supabase.rpc('team_set', {
+    const { error } = await supabase.rpc('team_set', {
       p_token: token,
       p_member: p.id,
       p_active: values.active ?? p.active,
-      p_role: values.role ?? p.role,
+      p_role: values.role ?? roleOf(p),
     })
+    if (error) alert(error.message.includes('role') || error.message.includes('check') ? 'Installe d’abord supabase/admin.sql dans Supabase (SQL Editor).' : `Modification impossible : ${error.message}`)
     load()
   }
 
@@ -58,7 +65,7 @@ Ses projets, publications et encaissements restent enregistrés. Cette action es
               <tr key={p.id}>
                 <td>{p.full_name || '—'}</td>
                 <td>{p.username}</td>
-                <td>{p.role === 'boss' ? 'Patron' : 'Employé'}</td>
+                <td>{p.is_admin ? <span className="tag admin">Admin</span> : p.role === 'boss' ? 'Patron' : 'Employé'}</td>
                 <td>
                   {p.role === 'boss' ? <span className="sub-inline">Tous les accès</span> : (
                     <select value={p.grade_id ?? ''} onChange={(e) => setGrade(p, e.target.value)} aria-label="Grade">
@@ -74,9 +81,14 @@ Ses projets, publications et encaissements restent enregistrés. Cette action es
                       <button className="btn small" onClick={() => patch(p, { active: !p.active })}>
                         {p.active ? 'Désactiver' : 'Activer'}
                       </button>
-                      <button className="btn small ghost" onClick={() => patch(p, { role: p.role === 'boss' ? 'employee' : 'boss' })}>
-                        {p.role === 'boss' ? 'Rétrograder' : 'Nommer patron'}
-                      </button>
+                      {roleOf(p) === 'employee' ? (
+                        <>
+                          <button className="btn small ghost" onClick={() => patch(p, { role: 'boss' })}>Nommer patron</button>
+                          <button className="btn small ghost" onClick={() => patch(p, { role: 'admin' })}>Nommer admin</button>
+                        </>
+                      ) : (
+                        <button className="btn small ghost" onClick={() => patch(p, { role: 'employee' })}>Rétrograder</button>
+                      )}
                       <button className="btn small danger" onClick={() => remove(p)}>Supprimer</button>
                     </>
                   )}

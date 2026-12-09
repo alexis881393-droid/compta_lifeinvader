@@ -227,6 +227,7 @@ tbody tr:hover { background: var(--ink-3); }
 .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .tag { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; }
 .tag.ok { background: #12301c; color: #6ee79a; }
+.tag.admin { background: #2a1430; color: #e59bf5; }
 .tag.wait { background: #3a2a0e; color: #f2bb55; }
 
 /* ---------- Projets : couvertures a double cadre ---------- */
