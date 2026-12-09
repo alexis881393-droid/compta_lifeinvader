@@ -79,61 +79,81 @@ function Amount({ q, s }) {
   )
 }
 
-/* ---------- Saisie d'une facture (un ou plusieurs services) ---------- */
-const newItem = () => ({ key: crypto.randomUUID(), sid: '', unit: '', followers: '', count: '1' })
+/* ---------- Saisie d'une facture (un ou plusieurs services, chacun avec ses employes et son partenaire) ---------- */
+const newItem = (from) => ({
+  key: crypto.randomUUID(), sid: '', unit: '', followers: '', count: '1', client: '',
+  team: from ? { shared: from.team.shared, ids: [...from.team.ids] } : { shared: false, ids: [] }, pid: from?.pid ?? '',
+})
 
-function ItemRow({ it, n, services, partner, onChange, onRemove }) {
+function ItemRow({ it, n, services, staff, partners, onChange, onRemove }) {
   const s = services.find((x) => String(x.id) === it.sid)
-  const q = quote(s, partner, it.followers, it.unit, it.count)
+  const p = partners.find((x) => String(x.id) === it.pid)
+  const q = quote(s, p, it.followers, it.unit, it.count)
+  const set = (patch) => onChange({ ...it, ...patch })
   function pick(v) {
     const x = services.find((y) => String(y.id) === v)
-    onChange({ ...it, sid: v, unit: x ? String(Number(x.price)) : '', followers: '', count: it.count || '1' })
+    set({ sid: v, unit: x ? String(Number(x.price)) : '', followers: '' })
   }
+  const cnt = Number(it.count) || 1
   return (
     <div className="inv-item">
       <span className="inv-num">{n}</span>
-      <label className="inv-f svc">Service<ServiceSelect services={services} value={it.sid} onChange={pick} /></label>
-      <label className="inv-f count">Nombre
-        <div className="qty-step">
-          <button type="button" onClick={() => onChange({ ...it, count: String(Math.max(1, (Number(it.count) || 1) - 1)) })} disabled={(Number(it.count) || 1) <= 1} aria-label="Moins">−</button>
-          <input type="number" min="1" max="999" step="1" value={it.count} onChange={(e) => onChange({ ...it, count: e.target.value })} />
-          <button type="button" onClick={() => onChange({ ...it, count: String(Math.min(999, (Number(it.count) || 1) + 1)) })} aria-label="Plus">+</button>
+      <div className="inv-item-body">
+        <div className="inv-row main">
+          <label className="inv-f svc">Service<ServiceSelect services={services} value={it.sid} onChange={pick} /></label>
+          <label className="inv-f count">Nombre
+            <div className="qty-step">
+              <button type="button" onClick={() => set({ count: String(Math.max(1, cnt - 1)) })} disabled={cnt <= 1} aria-label="Moins">−</button>
+              <input type="number" min="1" max="999" step="1" value={it.count} onChange={(e) => set({ count: e.target.value })} />
+              <button type="button" onClick={() => set({ count: String(Math.min(999, cnt + 1)) })} aria-label="Plus">+</button>
+            </div>
+          </label>
+          <label className="inv-f price">Prix unitaire{s?.per_followers ? ` / ${s.per_followers} abonnés` : ''}
+            <input type="number" min="0" step="1" value={it.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="—" disabled={!s} />
+          </label>
+          <div className="inv-f amount"><span>Montant</span><Amount q={q} s={s} /></div>
         </div>
-      </label>
-      <label className="inv-f price">Prix unitaire{s?.per_followers ? ` / ${s.per_followers} abonnés` : ''}
-        <input type="number" min="0" step="1" value={it.unit} onChange={(e) => onChange({ ...it, unit: e.target.value })} placeholder="—" disabled={!s} />
-      </label>
-      {s?.per_followers && (
-        <label className="inv-f small">Abonnés du compte
-          <input type="number" min="0" value={it.followers} onChange={(e) => onChange({ ...it, followers: e.target.value })} placeholder="Ex : 50" required />
-        </label>
-      )}
-      <div className="inv-f amount"><span>Montant</span><Amount q={q} s={s} /></div>
+        <div className="inv-row meta">
+          <div className="inv-f team">Employés<MemberPick staff={staff} shared={it.team.shared} ids={it.team.ids} onChange={(team) => set({ team })} /></div>
+          <label className="inv-f partner">Partenaire
+            <select value={it.pid} onChange={(e) => set({ pid: e.target.value })}>
+              <option value="">Aucun</option>
+              {partners.filter((x) => x.active).map((x) => <option key={x.id} value={x.id}>{x.name}{Number(x.discount) ? ` (−${x.discount} %)` : ''}</option>)}
+            </select>
+          </label>
+          {s?.per_followers && (
+            <label className="inv-f small">Abonnés du compte
+              <input type="number" min="0" value={it.followers} onChange={(e) => set({ followers: e.target.value })} placeholder="Ex : 50" required />
+            </label>
+          )}
+          {s?.statuses?.length > 0 && !p && (
+            <label className="inv-f client">Client
+              <input value={it.client} onChange={(e) => set({ client: e.target.value })} placeholder="Nom du client" />
+            </label>
+          )}
+        </div>
+        {s && it.unit !== '' && Number(it.unit) !== Number(s.price) && <p className="inv-note">Prix modifié : catalogue {money(s.price)}</p>}
+      </div>
       {onRemove && <button type="button" className="icon-btn inv-rm" onClick={onRemove} title="Retirer ce service" aria-label="Retirer ce service"><Trash size={16} /></button>}
-      {s && it.unit !== '' && Number(it.unit) !== Number(s.price) && <p className="inv-note">Prix modifié : catalogue {money(s.price)}</p>}
     </div>
   )
 }
 
 function InvoiceLine({ token, services, staff, partners, onDone }) {
   const [items, setItems] = useState(() => [newItem()])
-  const [team, setTeam] = useState({ shared: false, ids: [] })
-  const [pid, setPid] = useState('')
-  const [client, setClient] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const p = partners.find((x) => String(x.id) === pid)
   const rows = items.map((it) => {
     const s = services.find((x) => String(x.id) === it.sid)
-    return { it, s, q: quote(s, p, it.followers, it.unit, it.count) }
+    const p = partners.find((x) => String(x.id) === it.pid)
+    return { it, s, p, q: quote(s, p, it.followers, it.unit, it.count) }
   })
   const filled = rows.filter((r) => r.s)
-  const itemsOk = filled.length > 0 && filled.every(({ it, s, q }) => (!s.per_followers || q?.qty > 0) && it.unit !== '' && Number(it.unit) >= 0
-    && Number.isInteger(Number(it.count)) && Number(it.count) >= 1 && Number(it.count) <= 999)
+  const ok = filled.length > 0 && filled.every(({ it, s, q }) => (!s.per_followers || q?.qty > 0) && it.unit !== '' && Number(it.unit) >= 0
+    && Number.isInteger(Number(it.count)) && Number(it.count) >= 1 && Number(it.count) <= 999 && (it.team.shared || it.team.ids.length))
   const nb = filled.reduce((a, r) => a + (Number(r.it.count) || 1), 0)
-  const ok = itemsOk && (team.shared || team.ids.length)
-  const tracked = filled.some((r) => r.s.statuses?.length)
   const sum = filled.reduce((a, r) => ({ total: a.total + (r.q?.total || 0), paid: a.paid + (r.q?.paid || 0) }), { total: 0, paid: 0 })
+  const missingTeam = filled.some((r) => !r.it.team.shared && !r.it.team.ids.length)
 
   const setItem = (k) => (v) => setItems((l) => l.map((x) => (x.key === k ? v : x)))
 
@@ -141,42 +161,29 @@ function InvoiceLine({ token, services, staff, partners, onDone }) {
     e.preventDefault()
     if (!ok) return
     setBusy(true); setErr('')
-    const payload = filled.map(({ it, s }) => ({ service: s.id, unit: Number(it.unit), followers: s.per_followers ? Number(it.followers) : null, count: Number(it.count) || 1 }))
-    const { error } = await supabase.rpc('invoice_create_many', {
-      p_token: token, p_items: payload, p_members: team.shared ? [] : team.ids, p_shared: team.shared,
-      p_partner: p ? p.id : null, p_client: client,
-    })
+    const payload = filled.map(({ it, s, p }) => ({
+      service: s.id, unit: Number(it.unit), followers: s.per_followers ? Number(it.followers) : null, count: Number(it.count) || 1,
+      members: it.team.shared ? [] : it.team.ids, shared: it.team.shared, partner: p ? p.id : null, client: p ? '' : it.client,
+    }))
+    const { error } = await supabase.rpc('invoice_create_many', { p_token: token, p_items: payload })
     setBusy(false)
     if (error) return setErr(errText(error))
-    setItems([newItem()]); setClient('')
+    setItems([newItem()])
     onDone()
   }
 
   return (
     <form className="inv-form panel" onSubmit={submit}>
-      <div className="inv-common">
-        <div className="inv-f">Employés<MemberPick staff={staff} shared={team.shared} ids={team.ids} onChange={setTeam} /></div>
-        <label className="inv-f">Partenaire
-          <select value={pid} onChange={(e) => setPid(e.target.value)}>
-            <option value="">Aucun</option>
-            {partners.filter((x) => x.active).map((x) => <option key={x.id} value={x.id}>{x.name}{Number(x.discount) ? ` (−${x.discount} %)` : ''}</option>)}
-          </select>
-        </label>
-        {tracked && !p && (
-          <label className="inv-f">Client
-            <input value={client} onChange={(e) => setClient(e.target.value)} placeholder="Nom du client" />
-          </label>
-        )}
-      </div>
       <div className="inv-items">
         {items.map((it, i) => (
-          <ItemRow key={it.key} it={it} n={i + 1} services={services} partner={p} onChange={setItem(it.key)}
+          <ItemRow key={it.key} it={it} n={i + 1} services={services} staff={staff} partners={partners} onChange={setItem(it.key)}
             onRemove={items.length > 1 ? () => setItems((l) => l.filter((x) => x.key !== it.key)) : null} />
         ))}
       </div>
       <div className="inv-foot">
-        <button type="button" className="btn ghost small" onClick={() => setItems((l) => [...l, newItem()])} disabled={items.length >= 20}><Plus size={16} /> Ajouter un service</button>
+        <button type="button" className="btn ghost small" onClick={() => setItems((l) => [...l, newItem(l[l.length - 1])])} disabled={items.length >= 20}><Plus size={16} /> Ajouter un service</button>
         <span className="grow" />
+        {missingTeam && <span className="inv-warn">Choisis les employés de chaque service</span>}
         {nb > 1 && (
           <span className="inv-sum">{nb} services · total <b>{money(sum.total)}</b>{sum.paid < sum.total && <> · encaissé maintenant <b>{money(sum.paid)}</b></>}</span>
         )}

@@ -2,7 +2,7 @@
 -- Supabase > SQL Editor > Run (apres compta.sql et admin.sql). Peut etre relance sans risque.
 --  * plusieurs employes par ligne : le CA de la ligne est partage a parts egales entre eux
 --  * prix du service modifiable sur la ligne
---  * une facture peut contenir plusieurs services (une ligne par service, meme numero de facture)
+--  * une facture peut contenir plusieurs services : une ligne par service, avec ses employes et son partenaire
 --  * chaque ligne est modifiable, avec un motif obligatoire (historique conserve)
 --  * une ligne supprimee reste visible (barree) avec son motif, mais ne compte plus
 --  * les abonnements de la tablette comptent tous dans la compta de la semaine en cours,
@@ -162,18 +162,23 @@ begin
   return invoice_json(i);
 end $$;
 
--- ---------- Facture a plusieurs services (une ligne par service, meme numero de facture) ----------
-create or replace function public.invoice_create_many(p_token uuid, p_items jsonb, p_members bigint[], p_shared boolean,
-  p_partner bigint, p_client text) returns jsonb
+-- ---------- Facture a plusieurs services ----------
+-- Une ligne par service, chacune avec ses employes, son partenaire et son client ; meme numero de facture.
+drop function if exists public.invoice_create_many(uuid, jsonb, bigint[], boolean, bigint, text);
+
+create or replace function public.invoice_create_many(p_token uuid, p_items jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare v_batch uuid; it jsonb; r jsonb; v_out jsonb := '[]'::jsonb; n int;
+declare v_batch uuid; it jsonb; r jsonb; v_out jsonb := '[]'::jsonb; n int; v_ids bigint[];
 begin
   if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then raise exception 'service_requis'; end if;
   n := jsonb_array_length(p_items);
   if n > 20 then raise exception 'trop_de_services'; end if;
   if n > 1 then v_batch := gen_random_uuid(); end if;
   for it in select * from jsonb_array_elements(p_items) loop
-    r := invoice_create(p_token, nullif(it ->> 'service', '')::bigint, p_members, p_shared, p_partner, p_client,
+    select coalesce(array_agg(x::bigint), '{}') into v_ids
+      from jsonb_array_elements_text(case when jsonb_typeof(it -> 'members') = 'array' then it -> 'members' else '[]'::jsonb end) x;
+    r := invoice_create(p_token, nullif(it ->> 'service', '')::bigint, v_ids, coalesce((it ->> 'shared')::boolean, false),
+                        nullif(it ->> 'partner', '')::bigint, coalesce(it ->> 'client', ''),
                         nullif(it ->> 'followers', '')::int, nullif(it ->> 'unit', '')::numeric,
                         coalesce(nullif(it ->> 'count', '')::int, 1));
     if v_batch is not null then
@@ -467,7 +472,7 @@ end $$;
 
 grant execute on function
   public.invoice_create(uuid, bigint, bigint[], boolean, bigint, text, int, numeric, int),
-  public.invoice_create_many(uuid, jsonb, bigint[], boolean, bigint, text),
+  public.invoice_create_many(uuid, jsonb),
   public.invoice_update(uuid, bigint, bigint, bigint[], boolean, bigint, text, int, numeric, text, int),
   public.invoice_delete(uuid, bigint, text),
   public.invoice_list(uuid, bigint), public.invoice_deleted(uuid, bigint), public.sub_week_list(uuid, bigint),

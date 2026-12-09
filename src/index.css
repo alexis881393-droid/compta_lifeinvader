@@ -2117,3 +2117,25 @@ button.order-step:hover .dot { border-color: var(--red-hi); }
 .qty-step button:disabled { opacity: 0.35; cursor: default; }
 .qty-step input:not([type='checkbox']):not([type='file']), .qty-step input:not([type='checkbox']):not([type='file']):focus { flex: 1; min-width: 0; width: auto; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0 4px; text-align: center; font-weight: 700; -moz-appearance: textfield; }
 .qty-step input::-webkit-outer-spin-button, .qty-step input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Facture : chaque service a ses employes et son partenaire (2 rangees par service) */
+.inv-item { flex-wrap: nowrap; align-items: flex-start; gap: 12px; padding: 14px; }
+.inv-item .inv-num { margin-top: 30px; }
+.inv-item .inv-rm { margin-top: 30px; }
+.inv-item-body { flex: 1; min-width: 0; display: grid; gap: 10px; }
+.inv-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.inv-row.main .inv-f.svc { flex: 2.4 1 280px; }
+.inv-row.main .inv-f.count { flex: 0 0 132px; }
+.inv-row.main .inv-f.price { flex: 0 1 140px; }
+.inv-row.main .inv-f.amount { flex: 0 0 auto; }
+.inv-row.meta { padding-top: 10px; border-top: 1px dashed #ffffff10; }
+.inv-row.meta .inv-f.team { flex: 1.4 1 220px; }
+.inv-row.meta .inv-f.partner { flex: 1 1 190px; }
+.inv-row.meta .inv-f.client { flex: 1 1 180px; }
+.inv-row.meta .inv-f.small { flex: 0 1 150px; }
+.inv-row.meta .inv-f { font-size: 12px; }
+.inv-row.meta .mpick-btn, .inv-row.meta select, .inv-row.meta input:not([type='checkbox']) { padding-top: 9px; padding-bottom: 9px; }
+.inv-warn { color: #f2bb55; font-size: 13px; }
+.inv-item .inv-num, .inv-item .inv-rm { align-self: flex-start; }
+.inv-row.meta { width: 100%; }
+.inv-row.meta .mpick-btn, .inv-row.meta select, .inv-row.meta input:not([type='checkbox']) { height: 40px; }
