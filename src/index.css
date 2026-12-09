@@ -1649,10 +1649,4 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .lk-mag-act { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
 .lk-h { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; font-size: 18px; }
 .lk-h svg { color: var(--red-hi); }
-.lk-peek { position: relative; border-radius: 22px; overflow: hidden; cursor: pointer; }
-.lk-peek .univ-grid { filter: blur(3px) grayscale(0.4) brightness(0.55); pointer-events: none; transition: filter 0.4s var(--ease); }
-.lk-peek:hover .univ-grid { filter: blur(2px) grayscale(0.2) brightness(0.65); }
-.lk-peek-cta { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 10px; padding: 16px 26px; border-radius: 99px; border: 1px solid #ffffff33; background: #000b; backdrop-filter: blur(8px); color: #fff; font: 700 15px var(--font); cursor: pointer; white-space: nowrap; box-shadow: 0 20px 50px #000; transition: transform 0.25s var(--ease); }
-.lk-peek:hover .lk-peek-cta { transform: translate(-50%, -50%) scale(1.04); }
-.lk-peek-cta svg { color: var(--red-hi); }
 @media (max-width: 1100px) { .lk-mag { grid-template-columns: auto minmax(0, 1fr); } .lk-mag-act { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; } }

@@ -423,7 +423,7 @@ function UniverseTile({ u, mags, onPick, i }) {
 function Magazines({ feed, q, setQ, uni, setUni, locked, prices, onSubscribe, ...cardProps }) {
   const u = universeOf(uni)
   const by = useMemo(() => Object.fromEntries(UNIVERSES.map((x) => [x.key, (feed ?? []).filter((p) => p.universe === x.key)])), [feed])
-  // Sans bouquet Life Magazine : bandeau d'abonnement, magazines offerts et apercu flou du kiosque
+  // Sans bouquet Life Magazine : bandeau d'abonnement et magazines offerts
   if (locked) {
     const free = (feed ?? []).filter((p) => p.free)
     return (
@@ -435,13 +435,6 @@ function Magazines({ feed, q, setQ, uni, setUni, locked, prices, onSubscribe, ..
             <div className="poster-list">{free.map((p) => <Card key={p.id} p={p} isNew={cardProps.isNew(p)} onOpen={cardProps.onOpen} onFav={cardProps.onFav} onReact={cardProps.onReact} />)}</div>
           </>
         )}
-        <h3 className="lk-h"><LockSimple size={20} weight="fill" /> Aperçu du kiosque</h3>
-        <div className="lk-peek" onClick={onSubscribe}>
-          <div className="univ-grid" inert>
-            {UNIVERSES.map((x, i) => <UniverseTile key={x.key} u={x} i={i} mags={by[x.key]} onPick={() => {}} />)}
-          </div>
-          <button className="lk-peek-cta"><LockSimple size={22} weight="fill" /> Abonne-toi pour ouvrir le kiosque</button>
-        </div>
       </div>
     )
   }
