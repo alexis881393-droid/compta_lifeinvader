@@ -1962,3 +1962,13 @@ button.order-step:hover .dot { border-color: var(--red-hi); }
   .ch-shell.has-sel .ch-list, .ch-shell:not(.has-sel) .ch-conv { display: none; }
   .ch-back { display: inline-grid; }
 }
+
+/* Rail tablette : toutes les icones a la hauteur visible de l'icone Accueil (50px de large = 52px de haut) */
+.rail-btn.brand img, .rail-btn.brand img[src*="li-ltv"] { width: auto; height: 52px; max-width: none; }
+.rail-btn.brand img[src*="li-magazine"] { height: 55px; } /* marge transparente de 6px autour du PNG */
+@media (max-width: 820px) {
+  .rail-btn.brand img, .rail-btn.brand img[src*="li-ltv"] { width: auto; height: 40px; }
+  .rail-btn.brand img[src*="li-magazine"] { height: 42px; }
+}
+.rail-btn.brand img[src*="li-ltv"], .rail-btn.brand img[src*="li-contacts"] { width: 49px; height: auto; }
+@media (max-width: 820px) { .rail-btn.brand img[src*="li-ltv"], .rail-btn.brand img[src*="li-contacts"] { width: 37px; height: auto; } }
