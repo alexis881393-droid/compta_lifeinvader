@@ -1650,3 +1650,28 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .lk-h { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; font-size: 18px; }
 .lk-h svg { color: var(--red-hi); }
 @media (max-width: 1100px) { .lk-mag { grid-template-columns: auto minmax(0, 1fr); } .lk-mag-act { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; } }
+
+/* ---------- Ecran de demarrage (Dock My Life) ---------- */
+.splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; overflow: hidden; cursor: pointer; background: radial-gradient(circle at 50% 50%, #1a0507 0%, #050506 60%); transition: opacity 0.45s var(--ease), transform 0.45s var(--ease); }
+.splash.out { opacity: 0; transform: scale(1.04); pointer-events: none; }
+.splash-glow { position: absolute; width: 60vmin; aspect-ratio: 1; border-radius: 50%; background: #e3121a; filter: blur(110px); opacity: 0; animation: sp-glow 2.3s var(--ease) forwards; }
+.splash-logo { position: relative; display: flex; align-items: center; gap: clamp(14px, 2.4vw, 34px); height: clamp(110px, 20vmin, 210px); }
+.splash-icon { position: relative; height: 100%; aspect-ratio: 386 / 366; animation: sp-pop 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.splash-icon img { width: 100%; height: 100%; filter: drop-shadow(0 14px 40px #e3121a99); }
+.splash-shine { position: absolute; inset: 6%; border-radius: 22%; overflow: hidden; pointer-events: none; }
+.splash-shine::after { content: ''; position: absolute; inset: -20% auto -20% -60%; width: 40%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, #ffffff8c, transparent); animation: sp-shine 0.9s 0.9s ease-in-out both; }
+.splash-ring { position: absolute; inset: -6%; border-radius: 28%; border: 2px solid #ff3a41; opacity: 0; animation: sp-ring 0.9s 0.35s ease-out both; }
+.splash-bar { width: 3px; height: 92%; border-radius: 3px; background: linear-gradient(180deg, transparent, #fff 20%, #fff 80%, transparent); transform: scaleY(0); animation: sp-bar 0.45s 0.45s var(--ease) forwards; }
+.splash-text { height: 92%; overflow: hidden; }
+.splash-text img { height: 100%; display: block; transform: translateX(-105%); animation: sp-text 0.7s 0.65s var(--ease) forwards; }
+.splash-load { position: absolute; bottom: 12vh; width: min(180px, 40vw); height: 3px; border-radius: 3px; background: #ffffff14; overflow: hidden; }
+.splash-load i { display: block; height: 100%; width: 100%; background: var(--gloss); transform-origin: left; transform: scaleX(0); animation: sp-load 2.1s 0.2s var(--ease) forwards; }
+@keyframes sp-pop { from { opacity: 0; transform: scale(0.4) rotate(-8deg); } }
+@keyframes sp-ring { 0% { opacity: 0.9; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes sp-shine { to { left: 130%; } }
+@keyframes sp-bar { to { transform: scaleY(1); } }
+@keyframes sp-text { to { transform: translateX(0); } }
+@keyframes sp-glow { 30% { opacity: 0.28; } 100% { opacity: 0.18; } }
+@keyframes sp-load { to { transform: scaleX(1); } }
+@media (max-width: 560px) { .splash-logo { height: 80px; } }
+@media (prefers-reduced-motion: reduce) { .splash *, .splash *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; } }

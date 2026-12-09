@@ -1,3 +1,4 @@
+import Splash from './Splash'
 import { useCallback, useEffect, useState } from 'react'
 import { SignOut, ArrowsClockwise, LockSimple } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
@@ -114,6 +115,12 @@ function Pending({ user, onRefresh, onLogout }) {
 }
 
 export default function PublicApp() {
+  const [splash, setSplash] = useState(true)
+  const endSplash = useCallback(() => setSplash(false), [])
+  return <>{splash && <Splash onDone={endSplash} />}<PublicRoot /></>
+}
+
+function PublicRoot() {
   const [token, setToken] = useState(() => localStorage.getItem(KEY))
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(Boolean(localStorage.getItem(KEY)))
