@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Newspaper, MegaphoneSimple, IdentificationBadge, CurrencyDollar } from '@phosphor-icons/react'
+import { Newspaper, MegaphoneSimple, IdentificationBadge, CurrencyDollar, ChartLineUp, Wallet } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import CountUp from '../components/CountUp'
 import { useAuth } from '../auth/AuthContext'
@@ -23,8 +23,9 @@ function Figure({ label, value, hint, icon: Ico, className = '', delay = 0 }) {
 }
 
 export default function Dashboard() {
-  const { token } = useAuth()
+  const { token, profile } = useAuth()
   const [s, setS] = useState(null)
+  const [me, setMe] = useState(null)
 
   useEffect(() => {
     async function load() {
@@ -42,6 +43,7 @@ export default function Dashboard() {
       setS({ subs, subsActive, pending, week, infl, staff, followers })
     }
     load()
+    supabase.rpc('my_week', { p_token: token }).then(({ data, error }) => setMe(error ? false : data))
   }, [token])
 
   return (
@@ -60,10 +62,31 @@ export default function Dashboard() {
             <Figure className="lead" icon={Newspaper} label="Abonnés actifs" value={s.subsActive} hint={`${fmt(s.subs)} comptes sur la tablette, ${fmt(s.pending)} en attente de paiement`} />
             <Figure icon={MegaphoneSimple} label="Influenceurs" value={s.infl} hint={`${fmt(s.followers)} followers cumulés`} delay={80} />
             <Figure icon={IdentificationBadge} label="Employés actifs" value={s.staff} hint="Comptes validés par la direction" delay={160} />
-            <Figure className="wide" icon={CurrencyDollar} label="Abonnements encaissés cette semaine" value={money(s.week)} hint="La facturation s'ajoutera ici quand elle sera en place" delay={240} />
+            <Figure className="wide" icon={CurrencyDollar} label="Abonnements encaissés cette semaine" value={money(s.week)} delay={240} />
           </>
         )}
       </section>
+
+      {me !== false && (
+        <>
+          <h2 className="sec-title me-title">Ma semaine{profile?.full_name ? `, ${profile.full_name}` : ''}</h2>
+          <section className="figures me" aria-busy={!me}>
+            {!me ? (
+              <><div className="figure skeleton" /><div className="figure skeleton" /></>
+            ) : (
+              <>
+                <Figure className="me-ca" icon={ChartLineUp} label="Mon chiffre d'affaires" value={<><CountUp value={Math.round(Number(me.ca))} /> $</>}
+                  hint={`${me.lines} ligne${me.lines > 1 ? 's' : ''} de facturation cette semaine`} />
+                <Figure className="me-pay" icon={Wallet} label="Mon salaire" value={me.salaried ? <><CountUp value={Math.round(Number(me.prime))} /> $</> : '—'} delay={80}
+                  hint={!me.salaried ? 'Compte hors salaires'
+                    : me.blocked && Number(me.prime_theory) > 0 ? `Prime bloquée : l'entreprise n'est pas encore en bénéfice (${money(me.prime_theory)} possibles)`
+                    : Number(me.prime) < Number(me.prime_theory) ? `Prime de ${me.pct} % réduite (${money(me.prime_theory)} possibles)`
+                    : `Prime de ${me.pct} % sur ton CA, provisoire jusqu'à la clôture`} />
+              </>
+            )}
+          </section>
+        </>
+      )}
     </>
   )
 }

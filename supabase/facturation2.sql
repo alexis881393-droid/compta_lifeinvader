@@ -393,6 +393,24 @@ begin
 end $$;
 revoke execute on function public.compta_compute(bigint) from public, anon, authenticated;
 
+-- Accueil : CA et prime de l'employe connecte (semaine en cours)
+create or replace function public.my_week(p_token uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare a public.members; c jsonb; e jsonb;
+begin
+  a := actor(p_token);
+  c := compta_compute(null);
+  select x into e from jsonb_array_elements(c -> 'staff') x where (x ->> 'id')::bigint = a.id;
+  return jsonb_build_object(
+    'ca', coalesce((select sum(amount) from ca_entries where week_id is null and member_id = a.id), 0),
+    'lines', (select count(distinct invoice_id) from ca_entries where week_id is null and member_id = a.id),
+    'salaried', e is not null,
+    'pct', (e ->> 'pct')::numeric,
+    'prime', coalesce((e ->> 'prime')::numeric, 0),
+    'prime_theory', coalesce((e ->> 'prime_theory')::numeric, 0),
+    'blocked', coalesce((c ->> 'result')::numeric, 0) <= 0);
+end $$;
+
 create or replace function public.compta_close(p_token uuid) returns bigint
 language plpgsql security definer set search_path = public as $$
 declare a public.members; snap jsonb; wid bigint; v_start timestamptz;
@@ -414,7 +432,8 @@ grant execute on function
   public.invoice_update(uuid, bigint, bigint, bigint[], boolean, bigint, text, int, numeric, text),
   public.invoice_delete(uuid, bigint, text),
   public.invoice_list(uuid, bigint), public.invoice_deleted(uuid, bigint), public.sub_week_list(uuid, bigint),
-  public.order_list(uuid), public.order_complete(uuid, bigint), public.partner_portal(text), public.compta_close(uuid)
+  public.order_list(uuid), public.order_complete(uuid, bigint), public.partner_portal(text), public.compta_close(uuid),
+  public.my_week(uuid)
   to anon, authenticated;
 
 notify pgrst, 'reload schema';

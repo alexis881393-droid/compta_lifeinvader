@@ -2071,3 +2071,11 @@ button.order-step:hover .dot { border-color: var(--red-hi); }
 @media (max-width: 640px) { .pk-form-grid, .pk-form-row { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .pk-card { animation: none; } }
 .pk-partner strong { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+
+/* Accueil : ma semaine */
+.me-title { margin-top: 34px; }
+.figures.me { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(170px, auto); }
+.figure.me-ca .core { background: radial-gradient(500px 220px at 100% 0%, #e3121a2e, transparent 70%), linear-gradient(180deg, #1b1b20, #141417); }
+.figure.me-pay .core { background: radial-gradient(500px 220px at 100% 0%, #18b6632a, transparent 70%), linear-gradient(180deg, #1b1b20, #141417); }
+.figure.me-pay .tile { color: #6fe0a5; }
+@media (max-width: 720px) { .figures.me { grid-template-columns: 1fr; } }

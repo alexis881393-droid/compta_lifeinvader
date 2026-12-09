@@ -50,7 +50,6 @@ function Gate() {
         <Route path="suivi" element={<Guard k="suivi"><Orders /></Guard>} />
         <Route path="charges" element={<Guard k="charges"><Charges /></Guard>} />
         <Route path="salaires" element={<Guard k="salaires"><Salaries /></Guard>} />
-        <Route path="classement" element={<Guard k="classement"><Soon title="Classement" text="Chiffres et classement par employé." /></Guard>} />
         <Route path="comptabilite" element={<Guard k="comptabilite"><Accounting /></Guard>} />
         {isBoss && <Route path="equipe" element={<Team />} />}
         {isBoss && <Route path="reglages" element={<Settings />} />}

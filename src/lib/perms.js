@@ -4,7 +4,6 @@ export const PAGES = [
   { key: 'projets', to: '/projets', label: 'Projets' },
   { key: 'chat', to: '/chat', label: 'Chat' },
   { key: 'avantages', to: '/avantages', label: 'Avantages', all: true },
-  { key: 'classement', to: '/classement', label: 'Classement' },
   { key: 'tablette', to: '/tablette', label: 'Tablette publique' },
   { key: 'partenaires', to: '/partenaires', label: 'Partenaires' },
   { key: 'facturation', to: '/facturation', label: 'Facturation' },
