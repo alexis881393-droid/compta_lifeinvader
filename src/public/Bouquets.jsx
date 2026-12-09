@@ -43,12 +43,12 @@ export function BouquetPicker({ prices, value, onChange, subs = [] }) {
               <strong>{b.label}{b.soon && <em>Bientôt</em>}</strong>
               <small>{has ? 'Déjà actif' : b.desc}</small>
             </span>
-            <b>{money(priceOf(prices, b.key))}<small>/mois</small></b>
-            {b.full && save > 0 && <span className="bq-save">−{money(save)} / mois</span>}
+            <b>{money(priceOf(prices, b.key))}<small>/semaine</small></b>
+            {b.full && save > 0 && <span className="bq-save">−{money(save)} / semaine</span>}
           </button>
         )
       })}
-      {value.length > 0 && <p className="bq-total">Total : <b>{money(totalOf(prices, value))}</b> par mois</p>}
+      {value.length > 0 && <p className="bq-total">Total : <b>{money(totalOf(prices, value))}</b> par semaine</p>}
     </div>
   )
 }
@@ -90,7 +90,7 @@ export function Upsell({ bouquet, user, token, onUser, onClose }) {
         <div className="bq-ad-body">
           <span className="bq-ad-kicker"><Sparkle size={14} weight="fill" /> {b.code}</span>
           <h2>Débloque {b.label}</h2>
-          <div className="bq-ad-price"><strong>{money(priceOf(prices, b.key))}</strong><span>par mois</span></div>
+          <div className="bq-ad-price"><strong>{money(priceOf(prices, b.key))}</strong><span>par semaine</span></div>
           <ul className="bq-perks">
             {PERKS[b.key].map((p) => <li key={p}><Check size={16} weight="bold" /> {p}</li>)}
           </ul>
@@ -102,8 +102,8 @@ export function Upsell({ bouquet, user, token, onUser, onClose }) {
           {!b.full && (
             <button className={`bq-alt${asked('full') ? ' done' : ''}`} onClick={() => want('full')} disabled={busy || asked('full')}>
               <Crown size={18} weight="fill" />
-              <span><strong>{asked('full') ? 'Bouquet complet demandé' : `Ou tout débloquer : ${money(priceOf(prices, 'full'))} / mois`}</strong>
-                <small>{full.desc}{save > 0 ? `, soit ${money(save)} d'économie par mois` : ''}</small></span>
+              <span><strong>{asked('full') ? 'Bouquet complet demandé' : `Ou tout débloquer : ${money(priceOf(prices, 'full'))} / semaine`}</strong>
+                <small>{full.desc}{save > 0 ? `, soit ${money(save)} d’économie par semaine` : ''}</small></span>
             </button>
           )}
           <p className="bq-how">{user.contact} Donne ton pseudo <b>@{user.username}</b> à l'employé.</p>

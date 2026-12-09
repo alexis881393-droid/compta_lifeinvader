@@ -44,7 +44,7 @@ function Tarifs({ token }) {
         <div className="bq-prices">
           {BOUQUETS.map((b) => (
             <label key={b.key}>{b.code} · {b.label}{b.soon ? ' (bientôt)' : ''}
-              <div className="money-input"><input type="number" min="0" step="50" value={prices[b.key]} onChange={(e) => setPrices({ ...prices, [b.key]: e.target.value })} required /><span>$ / mois</span></div>
+              <div className="money-input"><input type="number" min="0" step="50" value={prices[b.key]} onChange={(e) => setPrices({ ...prices, [b.key]: e.target.value })} required /><span>$ / semaine</span></div>
             </label>
           ))}
           <label>Magazines offerts sans abonnement
@@ -58,7 +58,7 @@ function Tarifs({ token }) {
           <button className="btn">Enregistrer les tarifs</button>
           {state && <span className="saved">{state === 'Enregistré' && <Check size={16} />} {state}</span>}
         </div>
-        <p className="hint-line">Séparément : {money(['mag', 'tv', 'news', 'music'].reduce((a, k) => a + (Number(prices[k]) || 0), 0))} / mois, contre {money(prices.full)} pour le bouquet complet.</p>
+        <p className="hint-line">Séparément : {money(['mag', 'tv', 'news', 'music'].reduce((a, k) => a + (Number(prices[k]) || 0), 0))} / semaine, contre {money(prices.full)} pour le bouquet complet.</p>
       </form>
     </section>
   )

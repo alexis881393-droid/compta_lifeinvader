@@ -11,7 +11,7 @@ import { Influencers, Ads } from './tablet/Promo'
 import Announcements from './tablet/Announcements'
 import Ltv from './tablet/Ltv'
 import { UNIVERSES, universeOf } from '../lib/universes'
-import { BOUQUETS, bouquetOf, priceOf } from '../lib/bouquets'
+import { BOUQUETS, bouquetOf, priceOf, PERIODS, periodOf, periodPrice } from '../lib/bouquets'
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 const fmtDateTime = (d) => new Date(d).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -42,7 +42,7 @@ function Subscribers({ token, isBoss }) {
   const [err, setErr] = useState('')
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('all')
-  const [months, setMonths] = useState({})
+  const [period, setPeriod] = useState({})
   const [pick, setPick] = useState({})
   const [copied, setCopied] = useState(false)
   const link = `${window.location.origin}/public`
@@ -65,18 +65,18 @@ function Subscribers({ token, isBoss }) {
     (!q || `${u.username} ${u.display_name} ${u.phone}`.toLowerCase().includes(q.toLowerCase())))
   const prices = data?.prices
   const bqOf = (u) => pick[u.id] ?? u.wanted?.[0] ?? 'mag'
-  const mOf = (u) => months[u.id] ?? 1
+  const pOf = (u) => period[u.id] ?? 'week'
 
   async function activate(u, gift) {
     const b = bouquetOf(bqOf(u))
-    const m = mOf(u)
+    const per = periodOf(pOf(u))
     const who = u.display_name || u.username
     if (!confirm(gift
-      ? `Offrir ${m} mois de ${b.label} à ${who} ? (gratuit, rien n'est compté dans la compta)`
-      : `Encaisser ${money(priceOf(prices, b.key) * m)} pour ${m} mois de ${b.label} pour ${who} ?`)) return
-    const { error } = await supabase.rpc('sub_activate_bouquet', { p_token: token, p_user: u.id, p_bouquet: b.key, p_months: m, ...(gift ? { p_gift: true } : {}) })
+      ? `Offrir ${per.label} de ${b.label} à ${who} ? (gratuit, rien n'est compté dans la compta)`
+      : `Encaisser ${money(periodPrice(prices, b.key, per.key))} pour ${per.label} de ${b.label} pour ${who} ?`)) return
+    const { error } = await supabase.rpc('sub_activate_bouquet', { p_token: token, p_user: u.id, p_bouquet: b.key, p_period: per.key, p_gift: !!gift })
     if (error) return alert(error.message.includes('sub_activate_bouquet')
-      ? `Installe d’abord ${gift ? 'supabase/cadeaux.sql' : 'supabase/bouquets.sql'} dans Supabase (SQL Editor).` : error.message)
+      ? 'Installe d’abord supabase/durees.sql dans Supabase (SQL Editor).' : error.message)
     load()
   }
   async function cancel(u, k) {
@@ -115,7 +115,7 @@ function Subscribers({ token, isBoss }) {
       <div className="share">
         <div>
           <strong>Lien de la tablette publique</strong>
-          <span>À donner aux joueurs. Bouquets : {BOUQUETS.map((b) => `${b.label} ${money(priceOf(prices, b.key))}`).join(' · ')} par mois (modifiables dans Réglages).</span>
+          <span>À donner aux joueurs. Bouquets : {BOUQUETS.map((b) => `${b.label} ${money(priceOf(prices, b.key))}`).join(' · ')} par semaine, -10 % au mois, -30 % à l'an (modifiables dans Réglages).</span>
         </div>
         <code>{link}</code>
         <button className="btn small ghost" onClick={copy}>{copied ? <Check size={16} /> : <Copy size={16} />} {copied ? 'Copié' : 'Copier'}</button>
@@ -163,10 +163,10 @@ function Subscribers({ token, isBoss }) {
                 <select value={bqOf(u)} onChange={(e) => setPick({ ...pick, [u.id]: e.target.value })} aria-label="Bouquet">
                   {BOUQUETS.map((b) => <option key={b.key} value={b.key}>{b.label}{u.wanted?.includes(b.key) ? ' (demandé)' : ''}</option>)}
                 </select>
-                <select value={mOf(u)} onChange={(e) => setMonths({ ...months, [u.id]: Number(e.target.value) })} aria-label="Nombre de mois">
-                  {[1, 2, 3, 6, 12].map((m) => <option key={m} value={m}>{m} mois</option>)}
+                <select value={pOf(u)} onChange={(e) => setPeriod({ ...period, [u.id]: e.target.value })} aria-label="Durée">
+                  {PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}{p.off ? ` (−${Math.round(p.off * 100)} %)` : ''}</option>)}
                 </select>
-                <button className="btn small" onClick={() => activate(u)}>Encaisser {money(priceOf(prices, bqOf(u)) * mOf(u))}</button>
+                <button className="btn small" onClick={() => activate(u)}>Encaisser {money(periodPrice(prices, bqOf(u), pOf(u)))}</button>
                 <button className="btn small ghost" onClick={() => activate(u, true)} title="Activer gratuitement, sans rien compter dans la compta"><Gift size={15} weight="fill" /> Offrir</button>
                 <button className="btn small ghost" onClick={() => suspend(u)}>{u.suspended ? 'Réactiver' : 'Suspendre'}</button>
                 {isBoss && <button className="icon-btn" title="Supprimer" onClick={() => del(u)}><Trash size={16} /></button>}

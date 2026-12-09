@@ -53,7 +53,7 @@ function Auth({ onEnter }) {
         <Logo size="xl" />
         <p className="tagline">It's not news, it's your life!</p>
         <h1>Toute l'actu de la ville, sur ta tablette.</h1>
-        <p className="sub">Les magazines et vidéos exclusifs de Lifeinvader. Abonnements dès {money(Math.min(priceOf(info?.prices, 'mag'), priceOf(info?.prices, 'tv')))} par mois, et {Number(info?.free_magazines ?? 2)} magazines offerts à l'inscription.</p>
+        <p className="sub">Les magazines et vidéos exclusifs de Lifeinvader. Abonnements dès {money(Math.min(priceOf(info?.prices, 'mag'), priceOf(info?.prices, 'tv')))} par semaine, et {Number(info?.free_magazines ?? 2)} magazines offerts à l'inscription.</p>
       </section>
       <form className="login pub-form" onSubmit={submit}>
         <div className="seg">

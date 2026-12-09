@@ -12,7 +12,7 @@ import { UNIVERSES, universeOf } from '../lib/universes'
 import LtvPlus, { Player as LtvPlayer } from './Ltv'
 import { Upsell, MyBouquets } from './Bouquets'
 import { TvPromo, MagPromo } from './Locked'
-import { bouquetOf } from '../lib/bouquets'
+import { bouquetOf, periodOf } from '../lib/bouquets'
 import { ltvCat, ytThumb } from '../lib/ltv'
 
 const READ_KEY = 'li_pub_read'
@@ -516,7 +516,7 @@ function Profile({ token, user, onUser, toast }) {
           {pays?.map((p) => (
             <div key={p.id} className="pay-row">
               <span className="pay-ico"><Receipt size={18} /></span>
-              <div><strong>{p.bouquet ? `${bouquetOf(p.bouquet)?.label ?? p.bouquet} · ${p.months} mois` : `${p.weeks} semaine${p.weeks > 1 ? 's' : ''}`}</strong><small>{fmtLong(p.created_at)}{p.by ? `, ${p.gift ? 'offert' : 'encaissé'} par ${p.by}` : ''}</small></div>
+              <div><strong>{p.bouquet ? `${bouquetOf(p.bouquet)?.label ?? p.bouquet} · ${periodOf(p.period)?.label ?? `${p.months} mois`}` : `${p.weeks} semaine${p.weeks > 1 ? 's' : ''}`}</strong><small>{fmtLong(p.created_at)}{p.by ? `, ${p.gift ? 'offert' : 'encaissé'} par ${p.by}` : ''}</small></div>
               <b>{p.gift ? 'Offert' : money(p.amount)}</b>
             </div>
           ))}

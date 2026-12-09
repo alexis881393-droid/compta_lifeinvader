@@ -48,10 +48,10 @@ export function TvPromo({ list, prices, onSubscribe }) {
         <p>Sport, cinéma, divertissement et programmes jeunesse : tout le catalogue Life TV+ en illimité, sur ordinateur, tablette et téléphone. Les nouveaux épisodes arrivent dès leur sortie.</p>
         <div className="lk-cats">{LTV_CATS.map((c) => <img key={c.key} src={c.logo} alt={c.label} title={c.label} draggable={false} />)}</div>
         <div className="lk-offer">
-          <div className="lk-price"><strong>{money(priceOf(prices, 'tv'))}</strong><span>par mois</span></div>
+          <div className="lk-price"><strong>{money(priceOf(prices, 'tv'))}</strong><span>par semaine</span></div>
           <button className="lk-cta" onClick={onSubscribe}>Je m'abonne <ArrowRight size={18} weight="bold" /></button>
         </div>
-        <p className="lk-full"><Crown size={16} weight="fill" /> Ou tout Lifeinvader avec le Bouquet complet : {money(priceOf(prices, 'full'))} par mois{save > 0 ? `, soit ${money(save)} d'économie` : ''}.</p>
+        <p className="lk-full"><Crown size={16} weight="fill" /> Ou tout Lifeinvader avec le Bouquet complet : {money(priceOf(prices, 'full'))} par semaine{save > 0 ? `, soit ${money(save)} d'économie` : ''}.</p>
       </div>
       <div className="lk-devices" aria-hidden>
         <div className="lk-dev laptop"><div className="lk-bezel"><Screen imgs={imgs} start={0} /></div><div className="lk-base" /></div>
@@ -74,7 +74,7 @@ export function MagPromo({ prices, onSubscribe }) {
         <p>Life People, Life Auto, Life Tech, Life Style et Life Gaming : tous les numéros en illimité, dès leur sortie.</p>
       </div>
       <div className="lk-mag-act">
-        <div className="lk-price"><strong>{money(priceOf(prices, 'mag'))}</strong><span>par mois</span></div>
+        <div className="lk-price"><strong>{money(priceOf(prices, 'mag'))}</strong><span>par semaine</span></div>
         <button className="lk-cta" onClick={onSubscribe}>Je m'abonne <ArrowRight size={18} weight="bold" /></button>
       </div>
     </section>

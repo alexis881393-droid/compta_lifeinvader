@@ -12,3 +12,15 @@ export const priceOf = (prices, k) => Number(prices?.[k] ?? bouquetOf(k)?.price 
 export const totalOf = (prices, keys) => (keys.includes('full') ? priceOf(prices, 'full') : keys.reduce((a, k) => a + priceOf(prices, k), 0))
 // Ce que coutent les 4 bouquets pris separement
 export const separateTotal = (prices) => ['mag', 'tv', 'news', 'music'].reduce((a, k) => a + priceOf(prices, k), 0)
+
+// Durees d'abonnement : les prix sont a la semaine, remise sur le mois et sur l'an
+export const PERIODS = [
+  { key: 'week', label: '1 semaine', days: 7, weeks: 1, off: 0 },
+  { key: 'month', label: '1 mois', days: 30, weeks: 4, off: 0.1 },
+  { key: 'year', label: '1 an', days: 365, weeks: 52, off: 0.3 },
+]
+export const periodOf = (k) => PERIODS.find((p) => p.key === k)
+export const periodPrice = (prices, bouquet, period) => {
+  const p = periodOf(period) ?? PERIODS[0]
+  return Math.round(priceOf(prices, bouquet) * p.weeks * (1 - p.off))
+}
