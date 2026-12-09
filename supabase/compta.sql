@@ -147,17 +147,17 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------- Aides de calcul ----------
--- Grille : salaire fixe (haut de fourchette) et % de prime selon le score social
+-- Grille : % de prime selon le score social (plus de salaire fixe : base toujours 0)
 create or replace function public.pay_grid(p_score int) returns jsonb
 language sql immutable as $$
   select case
-    when p_score < 5000 then '{"base": 10000, "pct": 5}'::jsonb
-    when p_score <= 8000 then '{"base": 15000, "pct": 7.5}'::jsonb
-    when p_score <= 12000 then '{"base": 20000, "pct": 10}'::jsonb
-    when p_score <= 18000 then '{"base": 25000, "pct": 15}'::jsonb
-    when p_score <= 20000 then '{"base": 30000, "pct": 20}'::jsonb
-    when p_score <= 25000 then '{"base": 35000, "pct": 30}'::jsonb
-    else '{"base": 40000, "pct": 35}'::jsonb
+    when p_score < 5000 then '{"base": 0, "pct": 5}'::jsonb
+    when p_score <= 8000 then '{"base": 0, "pct": 7.5}'::jsonb
+    when p_score <= 12000 then '{"base": 0, "pct": 10}'::jsonb
+    when p_score <= 18000 then '{"base": 0, "pct": 15}'::jsonb
+    when p_score <= 20000 then '{"base": 0, "pct": 20}'::jsonb
+    when p_score <= 25000 then '{"base": 0, "pct": 30}'::jsonb
+    else '{"base": 0, "pct": 35}'::jsonb
   end
 $$;
 

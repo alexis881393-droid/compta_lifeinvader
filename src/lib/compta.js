@@ -1,12 +1,12 @@
 // Compta : grille de salaire, calculs de facture et messages d'erreur
 export const PAY_GRID = [
-  { label: 'Moins de 5 000 SC', max: 4999, base: 10000, pct: 5 },
-  { label: '5 000 à 8 000 SC', max: 8000, base: 15000, pct: 7.5 },
-  { label: '8 001 à 12 000 SC', max: 12000, base: 20000, pct: 10 },
-  { label: '12 001 à 18 000 SC', max: 18000, base: 25000, pct: 15 },
-  { label: '18 001 à 20 000 SC', max: 20000, base: 30000, pct: 20 },
-  { label: '20 001 à 25 000 SC', max: 25000, base: 35000, pct: 30 },
-  { label: 'Plus de 25 000 SC', max: Infinity, base: 40000, pct: 35 },
+  { label: 'Moins de 5 000 SC', max: 4999, pct: 5 },
+  { label: '5 000 à 8 000 SC', max: 8000, pct: 7.5 },
+  { label: '8 001 à 12 000 SC', max: 12000, pct: 10 },
+  { label: '12 001 à 18 000 SC', max: 18000, pct: 15 },
+  { label: '18 001 à 20 000 SC', max: 20000, pct: 20 },
+  { label: '20 001 à 25 000 SC', max: 25000, pct: 30 },
+  { label: 'Plus de 25 000 SC', max: Infinity, pct: 35 },
 ]
 export const gridOf = (score) => PAY_GRID.find((g) => Number(score || 0) <= g.max)
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Coins, Warning, CheckCircle, UsersThree, Check } from '@phosphor-icons/react'
+import { Coins, Warning, CheckCircle, Check } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
@@ -62,7 +62,6 @@ export default function Salaries() {
         <>
           <div className="mini-grid">
             <Mini accent icon={Coins} label="Total à verser" value={money(total)} />
-            <Mini icon={UsersThree} label="Salaires fixes" value={money(c.fixed)} />
             <Mini icon={Coins} label="Primes versées" value={money(c.primes)} hint={Number(c.primes_theory) > Number(c.primes) ? `sur ${money(c.primes_theory)} possibles` : null} />
             <Mini icon={blocked ? Warning : CheckCircle} label="Résultat avant primes" value={money(c.result)} />
           </div>
@@ -70,14 +69,13 @@ export default function Salaries() {
           {!blocked && c.primes_capped && <div className="alert wait"><Warning size={20} weight="fill" /> Primes réduites à {Math.round((Number(c.primes) / Number(c.primes_theory)) * 100)} % pour que le Life ne passe pas en négatif.</div>}
           <div className="card table-card">
             <table className="pay-table">
-              <thead><tr><th>Employé</th><th>Score social</th><th>Tranche</th><th>Salaire fixe</th><th>CA de la semaine</th><th>Prime</th><th>Total</th></tr></thead>
+              <thead><tr><th>Employé</th><th>Score social</th><th>Tranche</th><th>CA de la semaine</th><th>Prime</th><th>Total</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td><b>{r.name}</b></td>
                     <td>{isBoss && week === null && byId[r.id] ? <ScoreCell m={byId[r.id]} token={token} onSaved={load} /> : `${Number(r.score).toLocaleString('fr-FR')} SC`}</td>
                     <td className="muted">{gridOf(r.score)?.label}</td>
-                    <td>{money(r.base)}</td>
                     <td>{money(r.ca)}</td>
                     <td>{money(r.prime)}<small className="muted"> ({r.pct} %{Number(r.prime) < Number(r.prime_theory) ? ` sur ${money(r.prime_theory)}` : ''})</small></td>
                     <td><b>{money(r.total)}</b></td>
@@ -87,7 +85,7 @@ export default function Salaries() {
                   <tr key={m.id} className="dim">
                     <td>{m.name}</td>
                     <td>{isBoss ? <ScoreCell m={m} token={token} onSaved={load} /> : '—'}</td>
-                    <td colSpan={5} className="muted">Non salarié : pas de salaire ni de part du CA partagé</td>
+                    <td colSpan={4} className="muted">Non salarié : pas de prime ni de part du CA partagé</td>
                   </tr>
                 ))}
               </tbody>
@@ -98,8 +96,8 @@ export default function Salaries() {
       <h2 className="sec-title">Grille</h2>
       <div className="card table-card">
         <table>
-          <thead><tr><th>Score social</th><th>Salaire fixe</th><th>Prime sur le CA</th></tr></thead>
-          <tbody>{PAY_GRID.map((g) => <tr key={g.label}><td>{g.label}</td><td>{money(g.base)}</td><td>{g.pct} %</td></tr>)}</tbody>
+          <thead><tr><th>Score social</th><th>Prime sur le CA</th></tr></thead>
+          <tbody>{PAY_GRID.map((g) => <tr key={g.label}><td>{g.label}</td><td>{g.pct} %</td></tr>)}</tbody>
         </table>
       </div>
     </>

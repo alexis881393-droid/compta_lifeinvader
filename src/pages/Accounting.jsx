@@ -61,7 +61,7 @@ export default function Accounting() {
         <div className="cg">
           <section className="panel cg-sheet">
             <Line label="Chiffre d'affaires" value={c.ca} strong hint={`Factures ${money(c.ca_invoices)} · abonnements tablette ${money(c.ca_subs)}`} />
-            <Line label="Salaires fixes" value={c.fixed} sign="− " />
+            {Number(c.fixed) > 0 && <Line label="Salaires fixes" value={c.fixed} sign="− " />}
             <Line label="Charges" value={c.charges} sign="− " />
             <Line label="Résultat avant primes" value={c.result} strong tone={positive ? 'up' : 'down'} />
             <Line label="Primes des employés" value={c.primes} sign="− "

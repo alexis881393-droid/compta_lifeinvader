@@ -327,6 +327,21 @@ begin
       from invoices i where i.partner_id = p.id and i.deleted_at is null), '[]'::json));
 end $$;
 
+-- Plus de salaire fixe : les employes ne touchent que leur prime (base toujours 0)
+create or replace function public.pay_grid(p_score int) returns jsonb
+language sql immutable as $$
+  select case
+    when p_score < 5000 then '{"base": 0, "pct": 5}'::jsonb
+    when p_score <= 8000 then '{"base": 0, "pct": 7.5}'::jsonb
+    when p_score <= 12000 then '{"base": 0, "pct": 10}'::jsonb
+    when p_score <= 18000 then '{"base": 0, "pct": 15}'::jsonb
+    when p_score <= 20000 then '{"base": 0, "pct": 20}'::jsonb
+    when p_score <= 25000 then '{"base": 0, "pct": 30}'::jsonb
+    else '{"base": 0, "pct": 35}'::jsonb
+  end
+$$;
+revoke execute on function public.pay_grid(int) from public, anon, authenticated;
+
 -- ---------- Compta : tous les abonnements non archives comptent ----------
 create or replace function public.compta_compute(p_week bigint) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
