@@ -680,7 +680,7 @@ function NavIcon({ name, Fallback, on }) {
 /* ---------- Application ---------- */
 const TABS = [
   { key: 'news', label: 'Accueil', icon: House, png: 'accueil', title: (u) => `Bonjour ${u.display_name || u.username}` },
-  { key: 'home', label: 'Magazines', icon: BookOpenText, brand: '/brand/li-magazine.png', title: () => 'Li Magazine' },
+  { key: 'home', label: 'Magazines', icon: BookOpenText, brand: '/brand/li-magazine.png', title: () => 'Life Magazine' },
   { key: 'ltv', label: 'LTV+', icon: BookOpenText, brand: '/brand/li-ltv.png', title: () => 'LTV+' },
   { key: 'saved', label: 'Favoris', icon: BookmarkSimple, png: 'favoris', title: () => 'Mes favoris' },
   { key: 'profile', label: 'Profil', icon: UserCircle, png: 'profil', title: () => 'Mon profil' },
