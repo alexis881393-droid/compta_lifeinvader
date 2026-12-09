@@ -367,20 +367,46 @@ function Featured({ list, onPick }) {
   )
 }
 
+const AD_MS = 5000
+
 function Sponsored({ ads }) {
+  const [i, setI] = useState(0)
+  const [pause, setPause] = useState(false)
+  const n = ads?.length ?? 0
+  const cur = n ? i % n : 0
+  useEffect(() => {
+    if (n < 2 || pause) return
+    const t = setTimeout(() => setI((x) => (x + 1) % n), AD_MS)
+    return () => clearTimeout(t)
+  }, [cur, n, pause])
   return (
     <section className="spons">
       <h2 className="sponsor-title">Sponsorisé</h2>
       {ads === null && <div className="spx-box skeleton" style={{ height: 220 }} />}
-      {ads?.length === 0 && <p className="col-empty">Ton entreprise ici ? Contacte Lifeinvader pour réserver un encart.</p>}
-      {ads?.map((a) => (
-        <div key={a.id} className="spx-box">
-          <strong className="spx-brand">{a.brand}</strong>
-          {a.image_url && <img src={a.image_url} alt={`Publicité ${a.brand}`} loading="lazy" />}
-          {a.caption && <p>{a.caption}</p>}
-          {a.stalkers > 0 && <small>{nf(a.stalkers)} abonnés à {a.brand}</small>}
+      {n === 0 && ads && <p className="col-empty">Ton entreprise ici ? Contacte Lifeinvader pour réserver un encart.</p>}
+      {n > 0 && (
+        <div className="spx-carousel" onMouseEnter={() => setPause(true)} onMouseLeave={() => setPause(false)}>
+          <div className="spx-stage">
+            {ads.map((a, k) => (
+              <div key={a.id} className={`spx-box spx-slide${k === cur ? ' on' : ''}`} aria-hidden={k !== cur}>
+                <strong className="spx-brand">{a.brand}</strong>
+                {a.image_url && <img src={a.image_url} alt={`Publicité ${a.brand}`} loading="lazy" draggable={false} />}
+                {a.caption && <p>{a.caption}</p>}
+                {a.stalkers > 0 && <small>{nf(a.stalkers)} abonnés à {a.brand}</small>}
+              </div>
+            ))}
+          </div>
+          {n > 1 && (
+            <div className="spx-dots">
+              {ads.map((a, k) => (
+                <button key={a.id} className={k === cur ? 'on' : ''} onClick={() => setI(k)} aria-label={`Publicité ${k + 1}`}>
+                  {k === cur && <i key={`${cur}-${pause}`} style={{ animationDuration: `${AD_MS}ms`, animationPlayState: pause ? 'paused' : 'running' }} />}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-      ))}
+      )}
     </section>
   )
 }
