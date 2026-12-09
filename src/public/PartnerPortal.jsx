@@ -57,8 +57,9 @@ export default function PartnerPortal() {
 
   const inv = data.invoices ?? []
   const open_ = inv.filter((i) => !i.done)
-  const paid = inv.filter((i) => i.done)
-  const due = open_.reduce((a, i) => a + Number(i.remaining), 0)
+  // payee = reglee en entier, meme si la commande est encore en cours de realisation
+  const paid = inv.filter((i) => Number(i.remaining) <= 0)
+  const due = inv.reduce((a, i) => a + Math.max(0, Number(i.remaining)), 0)
   return (
     <div className="pp">
       <div className="pp-wrap">
@@ -80,7 +81,9 @@ export default function PartnerPortal() {
             <article key={i.id} className="order panel">
               <header className="order-head">
                 <div><b className="inv-code">{i.code}</b><h3>{i.label}{i.qty > 1 ? ` ×${i.qty}` : ''}</h3><p className="muted">Commandé le {fmtDay(i.created_at)}</p></div>
-                <div className="order-money"><small>Reste à régler</small><strong className={i.remaining > 0 ? 'due' : ''}>{money(i.remaining)}</strong><small>sur {money(i.total)}</small></div>
+                {Number(i.remaining) > 0
+                  ? <div className="order-money"><small>Reste à régler</small><strong className="due">{money(i.remaining)}</strong><small>sur {money(i.total)}</small></div>
+                  : <div className="order-money"><span className="tag ok"><CheckCircle size={13} weight="fill" /> Payée</span><strong>{money(i.total)}</strong></div>}
               </header>
               <Steps i={i} />
             </article>
@@ -90,8 +93,8 @@ export default function PartnerPortal() {
         {!paid.length ? <p className="muted">Aucune facture pour l'instant.</p> : (
           <div className="card table-card">
             <table>
-              <thead><tr><th>Service</th><th>Date</th><th>Prix catalogue</th><th>Payé</th></tr></thead>
-              <tbody>{paid.map((i) => <tr key={i.id}><td><b className="inv-code">{i.code}</b> {i.label}{i.qty > 1 ? ` ×${i.qty}` : ''}</td><td className="muted">{fmtDay(i.done_at || i.created_at)}</td><td className="muted">{money(i.base)}</td><td><b>{money(i.total)}</b></td></tr>)}</tbody>
+              <thead><tr><th>Service</th><th>Date</th><th>Prix catalogue</th><th>Payé</th><th>Commande</th></tr></thead>
+              <tbody>{paid.map((i) => <tr key={i.id}><td><b className="inv-code">{i.code}</b> {i.label}{i.qty > 1 ? ` ×${i.qty}` : ''}</td><td className="muted">{fmtDay(i.created_at)}</td><td className="muted">{money(i.base)}</td><td><b>{money(i.total)}</b></td><td>{i.done || !i.statuses?.length ? <span className="tag ok">Livrée</span> : <span className="tag wait">{i.statuses[i.status]}</span>}</td></tr>)}</tbody>
             </table>
           </div>
         )}
