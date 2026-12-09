@@ -28,10 +28,7 @@ alter table public.sub_payments add column if not exists months int;
 alter table public.sub_payments alter column weeks drop not null;
 alter table public.sub_payments alter column weeks set default 0;
 
--- Les abonnements en cours (ancien systeme a la semaine) deviennent un bouquet complet jusqu'a la meme date
-insert into public.pub_subscriptions (user_id, bouquet, until)
-select id, 'full', sub_until from public.public_users where sub_until > now()
-on conflict (user_id, bouquet) do nothing;
+-- Pas de reprise de l'ancien systeme : tout le monde repart sans bouquet (contenus verrouilles)
 
 -- ---------- Droits d'acces ----------
 create or replace function public.pub_access(p_user bigint) returns jsonb
