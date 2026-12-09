@@ -1,4 +1,4 @@
--- Etape : preparer et programmer les magazines et les series LTV+
+-- Etape : preparer, programmer, depublier / republier (magazines, series LTV+, annonces)
 -- Supabase > SQL Editor > Run (apres bouquets.sql). Peut etre relance sans risque.
 -- Un magazine "publie" dont la date de publication est dans le futur reste invisible
 -- sur la tablette publique jusqu'a cette date. Meme principe pour les series LTV+ (publish_at).
@@ -25,7 +25,8 @@ declare a public.members;
 begin
   a := actor(p_token);
   if not has_perm(a, 'tablette') then raise exception 'interdit'; end if;
-  update ltv_series set publish_at = p_at, updated_at = now() where id = p_id;
+  -- null = maintenant : une serie republiee remonte comme une nouveaute
+  update ltv_series set publish_at = coalesce(p_at, now()), updated_at = now() where id = p_id;
   if not found then raise exception 'introuvable'; end if;
 end $$;
 
@@ -108,8 +109,37 @@ begin
   if u.suspended then raise exception 'suspendu'; end if;
   tv := (pub_access(u.id) ->> 'tv')::boolean;
   return coalesce((select json_agg(x order by x.featured desc, x.position, x.created_at desc) from (
-    select id, title, description, category, cover_url, episodes, featured, position, created_at, not tv as locked
+    select id, title, description, category, cover_url, episodes, featured, position,
+           coalesce(publish_at, created_at) as created_at, not tv as locked
     from ltv_series where active and (publish_at is null or publish_at <= now())) x), '[]'::json);
+end $$;
+
+-- ---------- Annonces : depublier / republier ----------
+-- Depubliee = invisible sur la tablette, gardee cote entreprise.
+-- Republiee = sa date repart a maintenant : elle remonte en haut comme une nouvelle annonce.
+create or replace function public.announcement_save(p_token uuid, p_id bigint, p_title text, p_body text, p_image text,
+  p_label text, p_kind text, p_target text, p_pinned boolean, p_active boolean) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare a public.members; rid bigint;
+begin
+  a := actor(p_token);
+  if not has_perm(a, 'tablette') then raise exception 'interdit'; end if;
+  if coalesce(trim(p_title), '') = '' then raise exception 'titre_requis'; end if;
+  if p_id is null then
+    insert into announcements (title, body, image_url, button_label, button_kind, button_target, pinned, active, author_id)
+    values (trim(p_title), coalesce(p_body, ''), p_image, coalesce(trim(p_label), ''), coalesce(p_kind, 'none'), p_target,
+            coalesce(p_pinned, false), coalesce(p_active, true), a.id)
+    returning id into rid;
+  else
+    update announcements set title = trim(p_title), body = coalesce(p_body, ''), image_url = p_image,
+      button_label = coalesce(trim(p_label), ''), button_kind = coalesce(p_kind, 'none'), button_target = p_target,
+      pinned = coalesce(p_pinned, false),
+      created_at = case when coalesce(p_active, true) and not active then now() else created_at end,
+      active = coalesce(p_active, true), updated_at = now()
+    where id = p_id returning id into rid;
+    if rid is null then raise exception 'introuvable'; end if;
+  end if;
+  return rid;
 end $$;
 
 notify pgrst, 'reload schema';

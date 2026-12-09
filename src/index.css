@@ -1816,3 +1816,4 @@ button.order-step:hover .dot { border-color: var(--red-hi); }
 .sched-row input { width: auto; }
 .tag.sched { background: #142338; color: #8cc4ff; }
 .reader-preview .reader-sheet { z-index: 150; }
+.ann-toggle { align-self: flex-start; margin-top: 6px; }
