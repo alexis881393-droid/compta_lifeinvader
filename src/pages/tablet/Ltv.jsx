@@ -81,7 +81,7 @@ function SeriesForm({ item, token, onClose, onDone }) {
             </button>
           ))}
         </div>
-        <label>Titre de la série<input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Ex : Los Santos Street Racing" required /></label>
+        <label>Titre de la série<input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Ex : New Santos Street Racing" required /></label>
         <label>Description<textarea rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="Ce que les abonnés vont regarder." /></label>
         <label>Épisodes (vidéos YouTube, dans l'ordre)</label>
         <EpisodesEditor list={f.episodes} onChange={(episodes) => setF((s) => ({ ...s, episodes }))} />
