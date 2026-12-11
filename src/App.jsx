@@ -2,7 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Guard from './components/Guard'
 import Tablet from './pages/Tablet'
 import Settings from './pages/Settings'
-import PublicApp from './public/PublicApp'
+import Maintenance from './public/Maintenance'
+// Tablette publique coupee : remettre <PublicApp /> (import ./public/PublicApp) pour la rouvrir
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { configured } from './lib/supabase'
 import Layout from './components/Layout'
@@ -72,7 +73,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/public/*" element={<PublicApp />} />
+        <Route path="/public/*" element={<Maintenance />} />
         <Route path="/partenaire" element={<PartnerPortal />} />
         <Route path="*" element={<AuthProvider><Gate /></AuthProvider>} />
       </Routes>
