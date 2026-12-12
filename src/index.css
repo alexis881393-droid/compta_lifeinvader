@@ -1567,7 +1567,17 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .bq-how { margin: 0; color: var(--mute); font-size: 13px; }
 @media (max-width: 760px) { .bq-ad { grid-template-columns: 1fr; } .bq-ad-visual { min-height: 220px; } .bq-ad-body { padding: 24px 20px; } }
 /* Compta */
-.sub-row { grid-template-columns: auto minmax(160px, 1fr) minmax(180px, 1.3fr) auto auto; }
+.sub-row { grid-template-columns: auto minmax(150px, 1fr) 235px minmax(80px, auto) minmax(0, 3.4fr); }
+.sub-paid { white-space: nowrap; }
+.sh-scroll { max-height: min(64vh, 620px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.sh-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; background: #ffffff08; border: 1px solid #ffffff0f; border-left: 3px solid var(--c); }
+.sh-id { display: flex; flex-direction: column; min-width: 0; }
+.sh-id small { color: var(--mute); font-size: 12px; }
+.sh-amount { white-space: nowrap; }
+.sh-act { display: flex; gap: 8px; justify-content: flex-end; }
+.sh-scroll .hist { margin-left: 6px; }
+.sh-title { margin: 14px 0 4px; font-weight: 500; }
+@media (max-width: 700px) { .sh-row { grid-template-columns: minmax(0, 1fr) auto; } .sh-act { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; } }
 .sub-bq { display: flex; flex-wrap: wrap; gap: 6px; }
 .bq-chip { --c: #e3121a; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .bq-chip.on { background: var(--c); color: #fff; }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { MagnifyingGlass, Copy, Check, Newspaper, BookOpenText, UserCirclePlus, CurrencyDollar, Hourglass, ArrowUp, ArrowDown, Trash, UploadSimple, Star, Megaphone, Crop, FilmSlate, Gift, AddressBook } from '@phosphor-icons/react'
+import { MagnifyingGlass, Copy, Check, Newspaper, BookOpenText, UserCirclePlus, CurrencyDollar, Hourglass, ArrowUp, ArrowDown, Trash, UploadSimple, Star, Megaphone, Crop, FilmSlate, Gift, AddressBook, ClockCounterClockwise } from '@phosphor-icons/react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthContext'
 import { money } from '../lib/perms'
@@ -12,6 +12,7 @@ import { Influencers, Ads } from './tablet/Promo'
 import Announcements from './tablet/Announcements'
 import Ltv from './tablet/Ltv'
 import ContactCards from './tablet/Contacts'
+import SubHistory from './tablet/SubHistory'
 import { UNIVERSES, universeOf } from '../lib/universes'
 import PublishBar, { liveState, StateTag } from '../components/PublishBar'
 import { MagazineReader } from '../public/TabletApp'
@@ -50,6 +51,7 @@ function Subscribers({ token, isBoss }) {
   const [period, setPeriod] = useState({})
   const [pick, setPick] = useState({})
   const [copied, setCopied] = useState(false)
+  const [hist, setHist] = useState(null)
   const link = `${window.location.origin}/public`
 
   const load = useCallback(async () => {
@@ -186,6 +188,7 @@ function Subscribers({ token, isBoss }) {
                 </select>
                 <button className="btn small" onClick={() => activate(u)}>Encaisser {money(priceFor(u, bqOf(u), pOf(u)))}</button>
                 <button className="btn small ghost" onClick={() => activate(u, true)} title="Activer gratuitement, sans rien compter dans la compta"><Gift size={15} weight="fill" /> Offrir</button>
+                <button className="btn small ghost" onClick={() => setHist(u)} title="Voir et corriger ses abonnements"><ClockCounterClockwise size={15} /> Historique</button>
                 <button className="btn small ghost" onClick={() => suspend(u)}>{u.suspended ? 'Réactiver' : 'Suspendre'}</button>
                 {isBoss && <button className="icon-btn" title="Supprimer" onClick={() => del(u)}><Trash size={16} /></button>}
               </div>
@@ -193,6 +196,7 @@ function Subscribers({ token, isBoss }) {
           ))}
         </div>
       )}
+      {hist && <SubHistory token={token} user={hist} onClose={() => setHist(null)} onChange={load} />}
     </>
   )
 }
